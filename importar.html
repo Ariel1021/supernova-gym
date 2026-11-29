@@ -3,25 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Importar Compis - Gimnasio Supernova</title>
-    <!-- Tailwind CSS -->
+    <title>Importar Datos - Gimnasio Supernova</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- SDK de Firebase (misma versión 10.8.0 que index.html) -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 </head>
 <body class="bg-gray-900 text-gray-100 p-6 font-sans min-h-screen">
     <div class="max-w-4xl mx-auto bg-gray-800 p-6 rounded-lg shadow-xl border border-gray-700">
         <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-3">
-            <h1 class="text-2xl font-bold text-white">Importador Dinámico de Compis</h1>
+            <h1 class="text-2xl font-bold text-white">Importador Desacoplado (Usuarios + Compis)</h1>
             <span id="estadoConexion" class="text-xs bg-yellow-600 text-white px-2.5 py-1 rounded">Verificando Firebase...</span>
         </div>
 
         <p class="text-sm text-gray-400 mb-4">
-            Pegá el contenido completo de tu CSV (incluyendo la primera fila de encabezados) o copiá y pegá las celdas directamente desde Google Sheets.
+            Pegá el contenido completo de tu CSV (incluyendo la primera fila de encabezados con los nombres en el juego). Se crearán las colecciones <code class="text-blue-300">usuarios</code> y <code class="text-blue-300">compis</code> vinculadas por ID.
         </p>
 
-        <textarea id="datosPegados" rows="14" class="w-full p-3 bg-gray-900 border border-gray-600 rounded text-xs font-mono text-gray-200 mb-4 outline-none focus:border-blue-500" placeholder="Pegá acá tu CSV o las celdas copiadas de Google Sheets..."></textarea>
+        <textarea id="datosPegados" rows="14" class="w-full p-3 bg-gray-900 border border-gray-600 rounded text-xs font-mono text-gray-200 mb-4 outline-none focus:border-blue-500" placeholder="Pegá acá tu CSV..."></textarea>
 
         <div class="flex items-center gap-4">
             <button id="btnSubir" onclick="importarDatos()" class="bg-green-600 hover:bg-green-500 text-white font-bold py-2.5 px-6 rounded shadow transition">
@@ -42,7 +40,6 @@
         // ==========================================
         // 1. CONFIGURACIÓN DE FIREBASE
         // ==========================================
-        // Reemplazá este bloque copiando exactamente el objeto firebaseConfig de tu app.js
         const firebaseConfig = {
             apiKey: "AIzaSy...",
             authDomain: "pokemas-supernova.firebaseapp.com",
@@ -72,7 +69,7 @@
         }
 
         // ==========================================
-        // 2. HELPERS DE PARSEO
+        // 2. HELPERS DE PARSEO Y NORMALIZACIÓN
         // ==========================================
         function normalizarClave(texto) {
             return texto
@@ -109,7 +106,7 @@
         }
 
         // ==========================================
-        // 3. IMPORTACIÓN MASIVA
+        // 3. IMPORTACIÓN MASIVA DESACOPLADA
         // ==========================================
         async function importarDatos() {
             const texto = document.getElementById('datosPegados').value;
@@ -120,7 +117,7 @@
 
             if (!db) {
                 log.classList.replace("text-green-400", "text-red-400");
-                log.textContent = "Error: Primero tenés que pegar tus credenciales reales de Firebase en la variable firebaseConfig dentro de importar.html.";
+                log.textContent = "Error: Configurá tus credenciales reales de Firebase en firebaseConfig.";
                 return;
             }
 
@@ -133,13 +130,13 @@
             const lineas = texto.split(/\r?\n/).filter(l => l.trim() !== "");
             if (lineas.length < 2) {
                 log.classList.replace("text-green-400", "text-red-400");
-                log.textContent = "Error: Se necesita al menos la fila de encabezados y una fila de datos.";
+                log.textContent = "Error: Se necesita la fila de encabezados y al menos una fila de datos.";
                 return;
             }
 
             btnSubir.disabled = true;
             btnSubir.textContent = "Subiendo...";
-            log.textContent = "Analizando estructura y preparando documentos...\n";
+            log.textContent = "Analizando encabezados y generando estructura...\n\n";
 
             const separador = lineas[0].includes('\t') ? '\t' : ',';
             const encabezados = dividirLinea(lineas[0], separador).map(h => h.trim());
@@ -151,12 +148,50 @@
                 "Aplica Vulnerabilidad"
             ];
 
-            let tipoActual = "";
+            // Mapeo de columnas de jugadores -> { indiceColumna, idUsuario, nombreJuego, orden }
+            const mapaJugadores = [];
+            let contadorJugadores = 0;
+
+            for (let c = 2; c < encabezados.length; c++) {
+                const header = encabezados[c];
+                if (!header || header.toLowerCase() === "espacio libre") continue;
+
+                const esAtributoCompi = atributosCompi.some(attr => attr.toLowerCase() === header.toLowerCase());
+                if (!esAtributoCompi) {
+                    contadorJugadores++;
+                    const idUsuario = `j${String(contadorJugadores).padStart(2, '0')}`; // j01, j02, ...
+                    mapaJugadores.push({
+                        indiceColumna: c,
+                        idUsuario: idUsuario,
+                        nombreJuego: header,
+                        orden: contadorJugadores
+                    });
+                }
+            }
+
             let batch = db.batch();
             let operacionesEnBatch = 0;
-            let totalImportados = 0;
 
             try {
+                // PASO 1: Preparar documentos de la colección 'usuarios'
+                log.textContent += "--- USUARIOS DETECTADOS ---\n";
+                for (const jug of mapaJugadores) {
+                    const userRef = db.collection("usuarios").doc(jug.idUsuario);
+                    batch.set(userRef, {
+                        nombreJuego: jug.nombreJuego,
+                        nombreWeb: jug.nombreJuego,
+                        rol: "jugador",
+                        orden: jug.orden
+                    });
+                    operacionesEnBatch++;
+                    log.textContent += `[${jug.idUsuario}] ${jug.nombreJuego} (rol: jugador)\n`;
+                }
+
+                // PASO 2: Preparar documentos de la colección 'compis'
+                log.textContent += "\n--- PROCESANDO COMPIS ---\n";
+                let tipoActual = "";
+                let totalCompis = 0;
+
                 for (let i = 1; i < lineas.length; i++) {
                     const cols = dividirLinea(lineas[i], separador);
 
@@ -170,35 +205,36 @@
                     const niveles = {};
                     const extras = {};
 
+                    // Asignar niveles usando el ID inmutable del jugador (j01, j02...)
+                    for (const jug of mapaJugadores) {
+                        const valor = (cols[jug.indiceColumna] || "").trim();
+                        niveles[jug.idUsuario] = valor !== "" ? valor : "-";
+                    }
+
+                    // Asignar los 4 atributos adicionales del compi
                     for (let c = 2; c < encabezados.length; c++) {
                         const header = encabezados[c];
-                        if (!header || header.toLowerCase() === "espacio libre") continue;
-
-                        const valor = (cols[c] || "").trim();
+                        if (!header) continue;
 
                         if (atributosCompi.some(attr => attr.toLowerCase() === header.toLowerCase())) {
                             const clave = normalizarClave(header);
-                            extras[clave] = valor || (header.toLowerCase() === "reclutamiento" ? "-" : "No");
-                        } else {
-                            niveles[header] = valor !== "" ? valor : "-";
+                            const valor = (cols[c] || "").trim();
+                            extras[clave] = valor !== "" ? valor : (header.toLowerCase() === "reclutamiento" ? "-" : "No");
                         }
                     }
 
-                    totalImportados++;
-
-                    const nuevoDoc = {
-                        orden: totalImportados,
+                    totalCompis++;
+                    const nuevoCompi = {
+                        orden: totalCompis,
                         tipo: tipoActual,
                         nombre: nombreCompi,
                         niveles: niveles,
                         ...extras
                     };
 
-                    const docRef = db.collection("compis").doc();
-                    batch.set(docRef, nuevoDoc);
+                    const compiRef = db.collection("compis").doc();
+                    batch.set(compiRef, nuevoCompi);
                     operacionesEnBatch++;
-
-                    log.textContent += `[${tipoActual}] ${nombreCompi} -> Reclutamiento: ${nuevoDoc.reclutamiento || '-'}\n`;
 
                     if (operacionesEnBatch === 450) {
                         await batch.commit();
@@ -208,11 +244,10 @@
                 }
 
                 if (operacionesEnBatch > 0) {
-                    log.textContent += "\nEnviando lote final a Firestore...\n";
                     await batch.commit();
                 }
 
-                log.textContent += `\n¡Importación completada! Se subieron ${totalImportados} parejas de compis a Firestore.`;
+                log.textContent += `\n¡Importación completada! Se crearon ${mapaJugadores.length} usuarios y ${totalCompis} parejas de compis.`;
             } catch (error) {
                 log.classList.replace("text-green-400", "text-red-400");
                 log.textContent += `\nError al subir a Firebase (${error.code || 'desconocido'}): ${error.message}`;
