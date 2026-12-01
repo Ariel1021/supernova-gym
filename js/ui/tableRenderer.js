@@ -10,6 +10,13 @@ import {
     vincularTooltipACelda
 } from './compiTooltip.js';
 
+function puedeEditarColumna(sesionActual, usuarioId) {
+    if (!sesionActual) return false;
+    if (sesionActual.rol === 'admin') return true;
+    if (sesionActual.rol === 'jugador') return sesionActual.id === usuarioId;
+    return false;
+}
+
 function construirEncabezadoHTML(usuarios, filtroJugadorId) {
     let trHead = '<tr>';
     trHead += '<th class="px-3 py-4 text-center text-sm font-bold text-gray-300 w-24 border-r border-gray-600 sticky left-0 bg-gray-900 z-10">Tipo</th>';
@@ -61,14 +68,14 @@ function crearCeldaNombreCompi(compi) {
     return tdNombre;
 }
 
-function crearCeldaNivel({ compi, usuario, filtroJugadorId, isEditMode, onCambioNivel }) {
+function crearCeldaNivel({ compi, usuario, filtroJugadorId, isEditMode, sesionActual, onCambioNivel }) {
     const tdNivel = document.createElement('td');
     const claseAnchoCelda = (filtroJugadorId !== "Todos") ? "col-jugador-individual" : "min-w-[50px]";
     tdNivel.className = `px-1 py-3 text-sm text-center border-r border-gray-700 ${claseAnchoCelda}`;
 
     const nivelActual = (compi.niveles && compi.niveles[usuario.id]) ? compi.niveles[usuario.id] : "-";
 
-    if (isEditMode) {
+    if (isEditMode && puedeEditarColumna(sesionActual, usuario.id)) {
         const select = document.createElement('select');
         select.className = "border border-gray-500 p-1 rounded bg-gray-700 text-white text-xs w-full text-center outline-none";
         select.onchange = (e) => onCambioNivel(compi.id, usuario.id, e.target.value);
@@ -90,7 +97,7 @@ function crearCeldaNivel({ compi, usuario, filtroJugadorId, isEditMode, onCambio
     return tdNivel;
 }
 
-export function renderizarTabla({ usuarios, compis, filtroJugadorId, filtroTipo, isEditMode, onCambioNivel }) {
+export function renderizarTabla({ usuarios, compis, filtroJugadorId, filtroTipo, isEditMode, sesionActual, onCambioNivel }) {
     const thead = document.getElementById('tableHead');
     const tbody = document.getElementById('tableBody');
     const tablaElement = document.querySelector('table');
@@ -132,6 +139,7 @@ export function renderizarTabla({ usuarios, compis, filtroJugadorId, filtroTipo,
                     usuario,
                     filtroJugadorId,
                     isEditMode,
+                    sesionActual,
                     onCambioNivel
                 }));
             }

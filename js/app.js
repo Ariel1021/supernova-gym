@@ -1,4 +1,5 @@
 import { firebaseConectado } from './config/firebase.js';
+import { observarEstadoSesion, cerrarSesion } from './services/authService.js';
 import { TODOS_LOS_TIPOS, obtenerNombreVisible } from './utils/formatters.js';
 import {
     suscribirUsuarios,
@@ -10,6 +11,7 @@ import {
     eliminarCompi
 } from './services/firestoreService.js';
 import { renderizarTabla } from './ui/tableRenderer.js';
+import { inicializarListenersTooltip } from './ui/compiTooltip.js';
 import {
     abrirModalJugador,
     abrirModalCompi,
@@ -17,22 +19,25 @@ import {
     configurarEventosModales
 } from './ui/modals.js';
 
-import { inicializarListenersTooltip } from './ui/compiTooltip.js';
-
 // ==========================================
 // ESTADO DE LA APLICACIÓN
 // ==========================================
 const state = {
+    sesion: null,
     usuarios: [],
     compis: [],
-    isEditMode: false
+    isEditMode: false,
+    datosIniciados: false
 };
 
 // ==========================================
 // ELEMENTOS DEL DOM
 // ==========================================
 const dom = {
+    infoUsuarioActivo: document.getElementById('infoUsuarioActivo'),
     estadoConexion: document.getElementById('estadoConexion'),
+    btnCerrarSesion: document.getElementById('btnCerrarSesion'),
+    panelGestionAdmin: document.getElementById('panelGestionAdmin'),
     filtroJugador: document.getElementById('filtroJugador'),
     filtroTipo: document.getElementById('filtroTipo'),
     btnEdit: document.getElementById('btnEdit'),
@@ -44,8 +49,33 @@ const dom = {
 };
 
 // ==========================================
-// FUNCIONES DE ACTUALIZACIÓN DE VISTA
+// PERMISOS Y VISTA DE SESIÓN
 // ==========================================
+function aplicarPermisosDeRol(sesion) {
+    const etiquetasRol = {
+        admin: 'Admin',
+        jugador: 'Jugador',
+        invitado: 'Solo lectura'
+    };
+
+    dom.infoUsuarioActivo.textContent = `${sesion.nombreVisible} (${etiquetasRol[sesion.rol] || sesion.rol})`;
+
+    // Gestión de jugadores y compis: exclusiva de admin
+    if (sesion.rol === 'admin') {
+        dom.panelGestionAdmin.classList.remove('hidden');
+    } else {
+        dom.panelGestionAdmin.classList.add('hidden');
+    }
+
+    // Modo edición: oculto para invitado
+    if (sesion.rol === 'invitado') {
+        state.isEditMode = false;
+        dom.btnEdit.classList.add('hidden');
+    } else {
+        dom.btnEdit.classList.remove('hidden');
+    }
+}
+
 function actualizarBadgeConexion() {
     if (firebaseConectado) {
         dom.estadoConexion.textContent = "Conectado a la nube";
@@ -87,6 +117,7 @@ function refrescarTabla() {
         filtroJugadorId: dom.filtroJugador.value,
         filtroTipo: dom.filtroTipo.value,
         isEditMode: state.isEditMode,
+        sesionActual: state.sesion,
         onCambioNivel: (compiId, usuarioId, nuevoNivel) => {
             actualizarNivelCompi(compiId, usuarioId, nuevoNivel);
         }
@@ -94,6 +125,8 @@ function refrescarTabla() {
 }
 
 function toggleEditMode() {
+    if (!state.sesion || state.sesion.rol === 'invitado') return;
+
     state.isEditMode = !state.isEditMode;
     dom.btnEdit.textContent = state.isEditMode
         ? "Guardar Cambios (Desactivar Edición)"
@@ -108,6 +141,11 @@ function toggleEditMode() {
 // REGISTRO DE EVENTOS E INICIALIZACIÓN
 // ==========================================
 function registrarEventos() {
+    dom.btnCerrarSesion.addEventListener('click', async () => {
+        await cerrarSesion();
+        window.location.href = 'login.html';
+    });
+
     dom.filtroJugador.addEventListener('change', refrescarTabla);
     dom.filtroTipo.addEventListener('change', refrescarTabla);
     dom.btnEdit.addEventListener('click', toggleEditMode);
@@ -135,15 +173,31 @@ function iniciarApp() {
     inicializarListenersTooltip();
     registrarEventos();
 
-    suscribirUsuarios((nuevosUsuarios) => {
-        state.usuarios = nuevosUsuarios;
-        actualizarFiltroJugadores();
-        refrescarTabla();
-    });
+    observarEstadoSesion((sesion) => {
+        if (!sesion) {
+            window.location.href = 'login.html';
+            return;
+        }
 
-    suscribirCompis((nuevosCompis) => {
-        state.compis = nuevosCompis;
-        refrescarTabla();
+        state.sesion = sesion;
+        aplicarPermisosDeRol(sesion);
+
+        if (!state.datosIniciados) {
+            state.datosIniciados = true;
+
+            suscribirUsuarios((nuevosUsuarios) => {
+                state.usuarios = nuevosUsuarios;
+                actualizarFiltroJugadores();
+                refrescarTabla();
+            });
+
+            suscribirCompis((nuevosCompis) => {
+                state.compis = nuevosCompis;
+                refrescarTabla();
+            });
+        } else {
+            refrescarTabla();
+        }
     });
 }
 

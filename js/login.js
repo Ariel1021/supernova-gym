@@ -1,5 +1,4 @@
-// Controlador de interfaz para login.html
-// Preparado como ES Module para inyectar el servicio de autenticación más adelante
+import { loginConEmail, entrarComoInvitado } from './services/authService.js';
 
 const elements = {
     form: document.getElementById('loginForm'),
@@ -7,6 +6,7 @@ const elements = {
     password: document.getElementById('password'),
     togglePassword: document.getElementById('togglePassword'),
     btnSubmit: document.getElementById('btnSubmit'),
+    btnInvitado: document.getElementById('btnInvitado'),
     alert: document.getElementById('loginAlert')
 };
 
@@ -28,6 +28,7 @@ function ocultarMensaje() {
 
 function setEstadoCarga(cargando) {
     elements.btnSubmit.disabled = cargando;
+    elements.btnInvitado.disabled = cargando;
     elements.btnSubmit.textContent = cargando ? 'Verificando...' : 'Ingresar';
 }
 
@@ -39,6 +40,23 @@ function validarFormulario(email, password) {
     return null;
 }
 
+function traducirErrorAuth(error) {
+    switch (error.code) {
+        case 'auth/invalid-credential':
+        case 'auth/user-not-found':
+        case 'auth/wrong-password':
+            return 'Correo o contraseña incorrectos.';
+        case 'auth/too-many-requests':
+            return 'Demasiados intentos fallidos. Esperá unos minutos e intentá de nuevo.';
+        case 'auth/network-request-failed':
+            return 'Error de conexión. Verificá tu acceso a internet.';
+        case 'auth/usuario-sin-perfil':
+            return error.message;
+        default:
+            return 'No se pudo iniciar sesión. Intentá nuevamente.';
+    }
+}
+
 // Alternar visibilidad de contraseña
 elements.togglePassword.addEventListener('click', () => {
     const esPassword = elements.password.type === 'password';
@@ -46,7 +64,7 @@ elements.togglePassword.addEventListener('click', () => {
     elements.togglePassword.textContent = esPassword ? 'Ocultar' : 'Mostrar';
 });
 
-// Manejo del envío del formulario
+// Acceso con correo y contraseña
 elements.form.addEventListener('submit', async (e) => {
     e.preventDefault();
     ocultarMensaje();
@@ -63,12 +81,26 @@ elements.form.addEventListener('submit', async (e) => {
     setEstadoCarga(true);
 
     try {
-        // Placeholder: aquí se conectará authService.login(email, password) en el siguiente paso
-        await new Promise(resolve => setTimeout(resolve, 600));
-        mostrarMensaje(`Validación correcta para ${email} (pendiente conectar a Firebase Auth).`, 'info');
+        await loginConEmail(email, password);
+        window.location.href = 'index.html';
     } catch (error) {
-        mostrarMensaje('No se pudo iniciar sesión. Verificá tus credenciales.', 'error');
-    } finally {
+        console.error('Error en login:', error);
+        mostrarMensaje(traducirErrorAuth(error), 'error');
+        setEstadoCarga(false);
+    }
+});
+
+// Acceso como invitado (solo lectura)
+elements.btnInvitado.addEventListener('click', async () => {
+    ocultarMensaje();
+    setEstadoCarga(true);
+
+    try {
+        await entrarComoInvitado();
+        window.location.href = 'index.html';
+    } catch (error) {
+        console.error('Error al ingresar como invitado:', error);
+        mostrarMensaje('No se pudo iniciar el modo invitado.', 'error');
         setEstadoCarga(false);
     }
 });

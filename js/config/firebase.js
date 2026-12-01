@@ -8,19 +8,22 @@ const firebaseConfig = {
 };
 
 let db = null;
+let auth = null;
 let firebaseConectado = false;
 
 try {
     if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "TU_API_KEY") {
-        // Evita reinicializar si ya existe una instancia activa
         if (!firebase.apps.length) {
             firebase.initializeApp(firebaseConfig);
         }
         db = firebase.firestore();
+        if (typeof firebase.auth === "function") {
+            auth = firebase.auth();
+        }
         firebaseConectado = true;
     }
 } catch (error) {
     console.error("Error al inicializar Firebase:", error);
 }
 
-export { db, firebaseConectado };
+export { db, auth, firebaseConectado };
