@@ -1,10 +1,11 @@
 const firebaseConfig = {
-    apiKey: "AIzaSy...",
+    apiKey: "AIzaSyDCccjOZJoAoM6eoJFBE3T6k6FecZkqpyA",
     authDomain: "pokemas-supernova.firebaseapp.com",
     projectId: "pokemas-supernova",
-    storageBucket: "pokemas-supernova.appspot.com",
-    messagingSenderId: "123456789...",
-    appId: "1:123456789...:web:abc123"
+    storageBucket: "pokemas-supernova.firebasestorage.app",
+    messagingSenderId: "439671911214",
+    appId: "1:439671911214:web:9cc2fa147afe5592fc00bf",
+    measurementId: "G-F7ZVY1KPPP"
 };
 
 let db = null;
