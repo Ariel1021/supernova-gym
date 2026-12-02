@@ -32,9 +32,11 @@ function setEstadoCarga(cargando) {
     elements.btnSubmit.textContent = cargando ? 'Verificando...' : 'Ingresar';
 }
 
-function validarFormulario(email, password) {
-    if (!email) return 'Ingresá tu correo electrónico.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'El formato del correo no es válido.';
+function validarFormulario(identificador, password) {
+    if (!identificador) return 'Ingresá tu usuario o correo electrónico.';
+    if (identificador.includes('@') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identificador)) {
+        return 'El formato del correo no es válido.';
+    }
     if (!password) return 'Ingresá tu contraseña.';
     if (password.length < 6) return 'La contraseña debe tener al menos 6 caracteres.';
     return null;
@@ -45,7 +47,7 @@ function traducirErrorAuth(error) {
         case 'auth/invalid-credential':
         case 'auth/user-not-found':
         case 'auth/wrong-password':
-            return 'Correo o contraseña incorrectos.';
+            return 'Usuario/correo o contraseña incorrectos.';
         case 'auth/too-many-requests':
             return 'Demasiados intentos fallidos. Esperá unos minutos e intentá de nuevo.';
         case 'auth/network-request-failed':
@@ -64,15 +66,15 @@ elements.togglePassword.addEventListener('click', () => {
     elements.togglePassword.textContent = esPassword ? 'Ocultar' : 'Mostrar';
 });
 
-// Acceso con correo y contraseña
+// Acceso con usuario/correo y contraseña
 elements.form.addEventListener('submit', async (e) => {
     e.preventDefault();
     ocultarMensaje();
 
-    const email = elements.email.value.trim();
+    const identificador = elements.email.value.trim();
     const password = elements.password.value;
 
-    const errorValidacion = validarFormulario(email, password);
+    const errorValidacion = validarFormulario(identificador, password);
     if (errorValidacion) {
         mostrarMensaje(errorValidacion, 'error');
         return;
@@ -81,7 +83,7 @@ elements.form.addEventListener('submit', async (e) => {
     setEstadoCarga(true);
 
     try {
-        await loginConEmail(email, password);
+        await loginConEmail(identificador, password);
         window.location.href = 'index.html';
     } catch (error) {
         console.error('Error en login:', error);

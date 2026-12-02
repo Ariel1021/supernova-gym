@@ -174,13 +174,18 @@ function iniciarApp() {
     registrarEventos();
 
     observarEstadoSesion((sesion) => {
-        if (!sesion) {
+        if (!sesion || !sesion.autenticado) {
             window.location.href = 'login.html';
             return;
         }
 
         state.sesion = sesion;
         aplicarPermisosDeRol(sesion);
+
+        const btnAjustes = document.getElementById('btnAjustes');
+        if (btnAjustes) {
+            btnAjustes.classList.toggle('hidden', sesion.rol === 'invitado');
+        }
 
         if (!state.datosIniciados) {
             state.datosIniciados = true;
