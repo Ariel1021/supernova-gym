@@ -57,8 +57,8 @@ function aplicarPermisosDeRol(sesion) {
         jugador: 'Jugador',
         invitado: 'Solo lectura'
     };
-
-    dom.infoUsuarioActivo.textContent = `${sesion.nombreVisible} (${etiquetasRol[sesion.rol] || sesion.rol})`;
+    const nombreMostrar = sesion.perfil?.nombreJuego || 'Invitado';
+    dom.infoUsuarioActivo.textContent = `${nombreMostrar} (${etiquetasRol[sesion.rol] || sesion.rol})`;
 
     // Gestión de jugadores y compis: exclusiva de admin
     if (sesion.rol === 'admin') {

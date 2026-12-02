@@ -13,7 +13,7 @@ import {
 function puedeEditarColumna(sesionActual, usuarioId) {
     if (!sesionActual) return false;
     if (sesionActual.rol === 'admin') return true;
-    if (sesionActual.rol === 'jugador') return sesionActual.id === usuarioId;
+    if (sesionActual.rol === 'jugador') return sesionActual.perfil?.id === usuarioId;
     return false;
 }
 
