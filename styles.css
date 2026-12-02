@@ -33,17 +33,17 @@
     }
 }
 
-/* Por defecto en pantallas chicas/medianas: texto vertical con altura dinámica según el nombre más largo */
+/* Por defecto en pantallas chicas/medianas: texto vertical centrado */
 .nombre-jugador {
     writing-mode: vertical-rl;
     transform: rotate(180deg);
     white-space: nowrap;
     padding: 8px 2px;
-    text-align: left;
+    text-align: center;
     line-height: 1.2;
 }
 
-/* En pantallas grandes (>= 1280px): texto horizontal y todas las columnas de jugador con el mismo ancho */
+/* En pantallas grandes (>= 1280px): texto horizontal centrado y ancho uniforme */
 @media (min-width: 1280px) {
     .col-jugador {
         width: 88px;

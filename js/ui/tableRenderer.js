@@ -58,8 +58,7 @@ function construirEncabezadoHTML(usuarios, filtroJugadorId) {
             const claseAnchoExtra = (filtroJugadorId !== "Todos")
                 ? "col-jugador-individual"
                 : "col-jugador";
-            trHead += `<th class="border-r border-b border-gray-600 sticky top-0 bg-gray-900 z-20 align-bottom ${claseAnchoExtra}"><div class="${estiloClaseNombre}">${obtenerNombreVisible(usuario)}</div></th>`;
-        }
+            trHead += `<th class="border-r border-b border-gray-600 sticky top-0 bg-gray-900 z-20 align-middle ${claseAnchoExtra}"><div class="${estiloClaseNombre}">${obtenerNombreVisible(usuario)}</div></th>`;        }
     });
 
     trHead += '</tr>';
