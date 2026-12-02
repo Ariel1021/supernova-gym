@@ -5,6 +5,7 @@ import {
     actualizarIdentificadorAcceso,
     actualizarPassword
 } from './services/authService.js';
+import { renderizarMiniMenu } from './ui/navbar.js';
 
 let perfilActivo = null;
 
@@ -78,6 +79,7 @@ observarEstadoSesion(({ autenticado, rol, perfil }) => {
     }
 
     perfilActivo = perfil;
+    renderizarMiniMenu(rol);
     actualizarVistaPerfil();
     elements.contenedor.classList.remove('hidden');
 });

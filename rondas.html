@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Rondas - Gimnasio Supernova</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css?v=8">
+    <!-- SDK de Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 p-2 sm:p-4 font-sans min-h-screen">
+
+    <div class="max-w-[100%] mx-auto bg-gray-800 p-3 sm:p-6 rounded-lg shadow-xl border border-gray-700">
+        <!-- Encabezado superior -->
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4 border-b border-gray-700 pb-3">
+            <h1 class="text-xl sm:text-3xl font-bold text-white">Registro de Rondas</h1>
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <span id="infoUsuarioActivo" class="text-xs bg-gray-700 text-gray-200 px-2.5 py-1 rounded border border-gray-600"></span>
+                <span id="estadoConexion" class="text-xs bg-yellow-600 text-white px-2 py-1 rounded">Cargando...</span>
+                <button id="btnCerrarSesion" class="text-xs bg-gray-700 hover:bg-red-700 text-gray-200 hover:text-white px-3 py-1 rounded border border-gray-600 transition-colors">
+                    Salir
+                </button>
+            </div>
+        </div>
+
+        <!-- Mini barra de navegación entre secciones -->
+        <nav id="miniMenuNav"></nav>
+
+        <!-- Panel de Control (Visible completo solo para Admins) -->
+        <div id="panelAdminRondas" class="hidden flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-6 p-3.5 sm:p-4 bg-gray-900 rounded border border-gray-700 shadow-inner">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <button id="btnConfigurarEvento" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 px-4 rounded text-xs sm:text-sm shadow transition-colors">
+                    ⚙ Configurar / Editar Evento
+                </button>
+                <button id="btnAgregarRonda" class="hidden bg-green-700 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded text-xs sm:text-sm shadow transition-colors">
+                    + Agregar Siguiente Ronda
+                </button>
+                <button id="btnQuitarUltimaRonda" class="hidden bg-red-800 hover:bg-red-700 text-white font-semibold py-2 px-3 rounded text-xs sm:text-sm shadow transition-colors">
+                    - Quitar Última Ronda
+                </button>
+            </div>
+
+            <!-- Leyenda rápida de estados -->
+            <div class="flex flex-wrap items-center gap-3 text-xs text-gray-300">
+                <span class="font-semibold text-gray-400">Estados (clic en condición):</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-700 border border-emerald-400 inline-block"></span> Completado</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-600 border border-amber-300 inline-block"></span> Pendiente</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-blue-800 border border-blue-400 inline-block"></span> Sin comenzar</span>
+            </div>
+        </div>
+
+        <!-- Mensaje cuando aún no se configuró el evento -->
+        <div id="mensajeSinEvento" class="hidden text-center py-12 px-4 bg-gray-900/60 rounded-lg border border-dashed border-gray-700">
+            <p class="text-gray-300 text-base sm:text-lg font-medium mb-2">Aún no hay un evento de rondas configurado.</p>
+            <p class="text-gray-400 text-xs sm:text-sm">Un administrador debe configurar los 8 rivales, sus debilidades y sus 3 condiciones iniciales para generar las primeras 3 rondas.</p>
+        </div>
+
+        <!-- Contenedor de la Tabla de Rondas -->
+        <div id="contenedorTablaRondas" class="hidden w-full max-h-[78vh] overflow-auto shadow-lg rounded-lg border border-gray-700">
+            <table class="mx-auto w-max border-separate border-spacing-0 bg-gray-800" id="tablaRondas">
+                <thead id="rondasHead"></thead>
+                <tbody id="rondasBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIGURACIÓN DE LOS 8 COMBATES -->
+    <div id="modalConfigurarEvento" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center hidden z-50 p-3 sm:p-6">
+        <div class="bg-gray-800 border border-gray-700 rounded-lg w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl">
+            <div class="p-4 sm:p-5 border-b border-gray-700 flex justify-between items-center">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-bold text-white">Configurar Evento (8 Combates)</h2>
+                    <p class="text-xs text-gray-400 mt-0.5">Definí cada rival, su debilidad y sus 3 condiciones (se repetirán cíclicamente desde la Ronda 4).</p>
+                </div>
+                <button type="button" id="btnCerrarModalConfig" class="text-gray-400 hover:text-white text-xl font-bold px-2">✕</button>
+            </div>
+            <div class="px-4 sm:px-5 pt-4">
+                <label for="inputReglaRonda7" class="block text-xs font-semibold text-purple-300 mb-1">
+                    Condición especial global (a partir de la Ronda 7 / Extra 4)
+                </label>
+                <input type="text" id="inputReglaRonda7"
+                    placeholder="Ej. A PARTIR DE AQUÍ SÓLO SIRVE EL DAÑO SUPEREFICAZ"
+                    class="w-full p-2 bg-gray-900 border border-purple-500/60 rounded text-xs sm:text-sm text-white outline-none focus:border-purple-400">
+            </div>
+            <div id="gridConfigCombates" class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Se genera dinámicamente con los 8 bloques -->
+            </div>
+
+            <div class="p-4 border-t border-gray-700 flex flex-wrap justify-between items-center gap-3 bg-gray-900/50 rounded-b-lg">
+                <label class="flex items-center gap-2 text-xs text-amber-300 cursor-pointer">
+                    <input type="checkbox" id="checkReiniciarRondas" class="rounded bg-gray-700 border-gray-600" checked>
+                    <span>Iniciar desde cero con las primeras 3 rondas vacías (desmarcar para editar solo rivales/condiciones sin borrar registros)</span>
+                </label>
+                <div class="flex gap-3 ml-auto">
+                    <button type="button" id="btnCancelarModalConfig" class="px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white text-sm rounded transition">Cancelar</button>
+                    <button type="button" id="btnGuardarEvento" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold rounded transition">Guardar Evento</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/rondas.js?v=3"></script>
+</body>
+</html>

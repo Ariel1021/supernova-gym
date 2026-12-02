@@ -18,6 +18,7 @@ import {
     cerrarModales,
     configurarEventosModales
 } from './ui/modals.js';
+import { renderizarMiniMenu } from './ui/navbar.js';
 
 // ==========================================
 // ESTADO DE LA APLICACIÓN
@@ -181,11 +182,7 @@ function iniciarApp() {
 
         state.sesion = sesion;
         aplicarPermisosDeRol(sesion);
-
-        const btnAjustes = document.getElementById('btnAjustes');
-        if (btnAjustes) {
-            btnAjustes.classList.toggle('hidden', sesion.rol === 'invitado');
-        }
+        renderizarMiniMenu(sesion.rol);
 
         if (!state.datosIniciados) {
             state.datosIniciados = true;

@@ -7,7 +7,7 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Hoja de estilos propia -->
-    <link rel="stylesheet" href="styles.css?v=5">
+    <link rel="stylesheet" href="styles.css?v=8">
     <!-- SDK de Firebase (App, Auth y Firestore) -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
@@ -16,19 +16,19 @@
 <body class="bg-gray-900 text-gray-100 p-2 sm:p-4 font-sans min-h-screen">
 
     <div class="max-w-[100%] mx-auto bg-gray-800 p-3 sm:p-6 rounded-lg shadow-xl border border-gray-700">
-        <div class="flex flex-wrap justify-between items-center gap-3 mb-4 sm:mb-6 border-b border-gray-700 pb-3">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4 border-b border-gray-700 pb-3">
             <h1 class="text-xl sm:text-3xl font-bold text-white">Registro de Parejas de Compis</h1>
             <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                 <span id="infoUsuarioActivo" class="text-xs bg-gray-700 text-gray-200 px-2.5 py-1 rounded border border-gray-600"></span>
                 <span id="estadoConexion" class="text-xs bg-yellow-600 text-white px-2 py-1 rounded">Cargando datos...</span>
-                <a href="ajustes.html" id="btnAjustes" class="hidden px-3 py-1 bg-gray-800 hover:bg-gray-700 border border-gray-600 rounded text-xs font-medium text-gray-200 transition-colors">
-                    ⚙ Ajustes
-                </a>
                 <button id="btnCerrarSesion" class="text-xs bg-gray-700 hover:bg-red-700 text-gray-200 hover:text-white px-3 py-1 rounded border border-gray-600 transition-colors">
                     Salir
                 </button>
             </div>
         </div>
+
+        <!-- Mini barra de navegación entre secciones -->
+        <nav id="miniMenuNav"></nav>
 
         <!-- Panel de Control y Filtros -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-4 sm:mb-6 p-3.5 sm:p-5 bg-gray-900 rounded border border-gray-700 shadow-inner">
@@ -148,6 +148,6 @@
     </div>
 
     <!-- Cargar lógica JavaScript modularizada -->
-    <script type="module" src="js/app.js?v=6"></script>
+    <script type="module" src="js/app.js?v=7"></script>
 </body>
 </html>
