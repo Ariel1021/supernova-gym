@@ -61,9 +61,9 @@
             </div>
         </div>
 
-        <!-- Tabla con scroll horizontal fluido desde el inicio izquierdo -->
-        <div class="block w-full overflow-x-auto shadow-lg rounded-lg border border-gray-700 transicion-suave">
-            <table class="w-max border-separate border-spacing-0 bg-gray-800 transicion-suave">
+        <!-- Tabla centrada cuando sobra espacio y con sticky vertical + horizontal -->
+        <div class="w-full max-h-[78vh] overflow-auto shadow-lg rounded-lg border border-gray-700 transicion-suave">
+            <table class="mx-auto w-max border-separate border-spacing-0 bg-gray-800 transicion-suave">
                 <thead class="bg-gray-900" id="tableHead"></thead>
                 <tbody id="tableBody"></tbody>
             </table>
@@ -148,6 +148,6 @@
     </div>
 
     <!-- Cargar lógica JavaScript modularizada -->
-    <script type="module" src="js/app.js?v=5"></script>
+    <script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>

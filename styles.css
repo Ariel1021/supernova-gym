@@ -18,33 +18,55 @@
 .tipo-Acero { background-color: #556680; color: #ffffff; }
 .tipo-Hada { background-color: #d6518f; color: #ffffff; }
 
-/* Por defecto en pantallas chicas/medianas o con muchos jugadores: texto en vertical */
+/* Columnas de jugadores: compactas en móvil, uniformes y anchas en horizontal */
+.col-jugador {
+    width: 34px;
+    min-width: 34px;
+    max-width: 34px;
+}
+
+@media (min-width: 768px) {
+    .col-jugador {
+        width: 42px;
+        min-width: 42px;
+        max-width: 42px;
+    }
+}
+
+/* Por defecto en pantallas chicas/medianas: texto vertical con altura dinámica según el nombre más largo */
 .nombre-jugador {
     writing-mode: vertical-rl;
     transform: rotate(180deg);
     white-space: nowrap;
-    padding: 6px 2px;
+    padding: 8px 2px;
     text-align: left;
-    max-height: 88px;
+    line-height: 1.2;
 }
 
-/* En pantallas grandes (desktops), los nombres se muestran en horizontal si hay espacio */
+/* En pantallas grandes (>= 1280px): texto horizontal y todas las columnas de jugador con el mismo ancho */
 @media (min-width: 1280px) {
+    .col-jugador {
+        width: 88px;
+        min-width: 88px;
+        max-width: 88px;
+    }
+
     .nombre-jugador {
         writing-mode: horizontal-tb;
         transform: none;
         white-space: normal;
         text-align: center;
-        padding: 4px 2px;
+        padding: 6px 4px;
+        line-height: 1.2;
         word-break: break-word;
     }
 }
 
 /* Ancho fijo para las celdas de jugadores cuando se filtra uno solo */
 .col-jugador-individual {
-    width: 100px !important;
-    min-width: 100px !important;
-    max-width: 100px !important;
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
 }
 
 .cell-hover:hover { background-color: #374151; }

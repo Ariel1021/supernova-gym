@@ -10,7 +10,7 @@ import {
     crearCompi,
     eliminarCompi
 } from './services/firestoreService.js';
-import { renderizarTabla } from './ui/tableRenderer.js?v=5';
+import { renderizarTabla } from './ui/tableRenderer.js?v=6';
 import { inicializarListenersTooltip } from './ui/compiTooltip.js';
 import {
     abrirModalJugador,

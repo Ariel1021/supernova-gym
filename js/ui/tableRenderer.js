@@ -36,7 +36,7 @@ function construirColgroup(usuarios, filtroJugadorId) {
             const colJugador = document.createElement('col');
             colJugador.className = (filtroJugadorId !== "Todos")
                 ? 'col-jugador-individual'
-                : 'w-[34px] min-w-[34px] md:w-[40px] md:min-w-[40px]';
+                : 'col-jugador';
             colgroup.appendChild(colJugador);
         }
     });
@@ -46,8 +46,8 @@ function construirColgroup(usuarios, filtroJugadorId) {
 
 function construirEncabezadoHTML(usuarios, filtroJugadorId) {
     let trHead = '<tr>';
-    trHead += '<th class="px-0.5 py-1.5 text-center text-[11px] md:text-xs font-bold text-gray-300 w-[46px] min-w-[46px] max-w-[46px] md:w-[64px] md:min-w-[64px] md:max-w-[64px] border-r border-b border-gray-600 sticky left-0 bg-gray-900 z-20">Tipo</th>';
-    trHead += '<th class="px-2 py-1.5 text-left text-[11px] md:text-xs font-bold text-gray-300 w-[112px] min-w-[112px] max-w-[112px] md:w-[208px] md:min-w-[208px] md:max-w-[208px] border-r border-b border-gray-600 sticky left-[46px] md:left-[64px] bg-gray-900 z-20">Compi</th>';
+    trHead += '<th class="px-0.5 py-2 text-center text-[11px] md:text-xs font-bold text-gray-300 w-[46px] min-w-[46px] max-w-[46px] md:w-[64px] md:min-w-[64px] md:max-w-[64px] border-r border-b border-gray-600 sticky top-0 left-0 bg-gray-900 z-30">Tipo</th>';
+    trHead += '<th class="px-2 py-2 text-left text-[11px] md:text-xs font-bold text-gray-300 w-[112px] min-w-[112px] max-w-[112px] md:w-[208px] md:min-w-[208px] md:max-w-[208px] border-r border-b border-gray-600 sticky top-0 left-[46px] md:left-[64px] bg-gray-900 z-30">Compi</th>';
 
     const estiloClaseNombre = (filtroJugadorId !== "Todos")
         ? "text-xs font-semibold text-gray-300 text-center px-1.5 py-1"
@@ -57,8 +57,8 @@ function construirEncabezadoHTML(usuarios, filtroJugadorId) {
         if (filtroJugadorId === "Todos" || filtroJugadorId === usuario.id) {
             const claseAnchoExtra = (filtroJugadorId !== "Todos")
                 ? "col-jugador-individual"
-                : "w-[34px] min-w-[34px] md:w-[40px] md:min-w-[40px]";
-            trHead += `<th class="border-r border-b border-gray-600 ${claseAnchoExtra}"><div class="${estiloClaseNombre}">${obtenerNombreVisible(usuario)}</div></th>`;
+                : "col-jugador";
+            trHead += `<th class="border-r border-b border-gray-600 sticky top-0 bg-gray-900 z-20 align-bottom ${claseAnchoExtra}"><div class="${estiloClaseNombre}">${obtenerNombreVisible(usuario)}</div></th>`;
         }
     });
 
@@ -101,7 +101,7 @@ function crearCeldaNivel({ compi, usuario, filtroJugadorId, isEditMode, sesionAc
     const tdNivel = document.createElement('td');
     const claseAnchoCelda = (filtroJugadorId !== "Todos")
         ? "col-jugador-individual"
-        : "w-[34px] min-w-[34px] md:w-[40px] md:min-w-[40px]";
+        : "col-jugador";
     tdNivel.className = `px-1 py-1 text-[11px] md:text-xs text-center border-r border-b border-gray-700 ${claseAnchoCelda}`;
 
     const nivelActual = (compi.niveles && compi.niveles[usuario.id]) ? compi.niveles[usuario.id] : "-";
@@ -133,7 +133,7 @@ export function renderizarTabla({ usuarios, compis, filtroJugadorId, filtroTipo,
     const tbody = document.getElementById('tableBody');
     const tablaElement = document.querySelector('table');
 
-    tablaElement.className = 'w-max border-separate border-spacing-0 bg-gray-800 transicion-suave';
+    tablaElement.className = 'mx-auto w-max border-separate border-spacing-0 bg-gray-800 transicion-suave';
 
     // Reemplazar colgroup previo para asegurar anchos exactos en todas las filas
     const colgroupAnterior = tablaElement.querySelector('colgroup');
