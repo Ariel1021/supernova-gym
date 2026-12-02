@@ -19,17 +19,17 @@ function puedeEditarColumna(sesionActual, usuarioId) {
 
 function construirEncabezadoHTML(usuarios, filtroJugadorId) {
     let trHead = '<tr>';
-    trHead += '<th class="px-3 py-4 text-center text-sm font-bold text-gray-300 w-24 border-r border-gray-600 sticky left-0 bg-gray-900 z-10">Tipo</th>';
-    trHead += '<th class="px-4 py-4 text-left text-sm font-bold text-gray-300 w-64 border-r border-gray-600 sticky left-24 bg-gray-900 z-10">Compi</th>';
+    trHead += '<th class="px-1 py-2 text-center text-xs font-bold text-gray-300 w-16 min-w-[4rem] max-w-[4rem] border-r border-b border-gray-600 sticky left-0 bg-gray-900 z-20">Tipo</th>';
+    trHead += '<th class="px-2.5 py-2 text-left text-xs font-bold text-gray-300 w-36 min-w-[9rem] max-w-[9rem] md:w-52 md:min-w-[13rem] md:max-w-[13rem] border-r border-b border-gray-600 sticky left-16 bg-gray-900 z-20">Compi</th>';
 
     const estiloClaseNombre = (filtroJugadorId !== "Todos")
-        ? "text-sm font-semibold text-gray-300 text-center px-2 py-2"
-        : "nombre-jugador text-sm font-semibold text-gray-300 mx-auto";
+        ? "text-xs font-semibold text-gray-300 text-center px-1.5 py-1"
+        : "nombre-jugador text-xs font-semibold text-gray-300 mx-auto";
 
     usuarios.forEach(usuario => {
         if (filtroJugadorId === "Todos" || filtroJugadorId === usuario.id) {
-            const claseAnchoExtra = (filtroJugadorId !== "Todos") ? "col-jugador-individual" : "";
-            trHead += `<th class="border-r border-gray-600 ${claseAnchoExtra}"><div class="${estiloClaseNombre}">${obtenerNombreVisible(usuario)}</div></th>`;
+            const claseAnchoExtra = (filtroJugadorId !== "Todos") ? "col-jugador-individual" : "min-w-[38px]";
+            trHead += `<th class="border-r border-b border-gray-600 ${claseAnchoExtra}"><div class="${estiloClaseNombre}">${obtenerNombreVisible(usuario)}</div></th>`;
         }
     });
 
@@ -43,12 +43,12 @@ function crearCeldaTipo(compi, rowSpan) {
 
     const tdTipo = document.createElement('td');
     tdTipo.rowSpan = rowSpan;
-    tdTipo.className = `px-2 py-2 text-sm font-bold text-center align-middle border-r border-gray-600 sticky left-0 z-0 tipo-${tipoLimpio}`;
+    tdTipo.className = `px-1 py-1.5 text-xs font-bold text-center align-middle border-r border-b border-gray-600 w-16 min-w-[4rem] max-w-[4rem] sticky left-0 z-10 tipo-${tipoLimpio}`;
 
     tdTipo.innerHTML = `
         <div class="tipo-celda">
             <img src="${rutaImagen}" alt="${compi.tipo}" class="tipo-icono" onerror="this.style.display='none'">
-            <span>${compi.tipo}</span>
+            <span class="text-[11px] leading-tight">${compi.tipo}</span>
         </div>
     `;
 
@@ -57,9 +57,9 @@ function crearCeldaTipo(compi, rowSpan) {
 
 function crearCeldaNombreCompi(compi) {
     const tdNombre = document.createElement('td');
-    tdNombre.className = "px-4 py-3 text-sm text-gray-200 border-r border-gray-600 font-medium sticky left-24 bg-gray-800 z-0 cursor-pointer select-none";
+    tdNombre.className = "px-2.5 py-1.5 text-xs text-gray-200 border-r border-b border-gray-600 font-medium w-36 min-w-[9rem] max-w-[9rem] md:w-52 md:min-w-[13rem] md:max-w-[13rem] sticky left-16 bg-gray-800 z-10 cursor-pointer select-none";
     tdNombre.innerHTML = `
-        <span class="border-b border-dotted border-gray-500 hover:border-blue-400 hover:text-white transition-colors">
+        <span class="border-b border-dotted border-gray-500 hover:border-blue-400 hover:text-white transition-colors leading-snug inline-block">
             ${compi.nombre}
         </span>
     `;
@@ -70,14 +70,14 @@ function crearCeldaNombreCompi(compi) {
 
 function crearCeldaNivel({ compi, usuario, filtroJugadorId, isEditMode, sesionActual, onCambioNivel }) {
     const tdNivel = document.createElement('td');
-    const claseAnchoCelda = (filtroJugadorId !== "Todos") ? "col-jugador-individual" : "min-w-[50px]";
-    tdNivel.className = `px-1 py-3 text-sm text-center border-r border-gray-700 ${claseAnchoCelda}`;
+    const claseAnchoCelda = (filtroJugadorId !== "Todos") ? "col-jugador-individual" : "min-w-[38px]";
+    tdNivel.className = `px-1 py-1.5 text-xs text-center border-r border-b border-gray-700 ${claseAnchoCelda}`;
 
     const nivelActual = (compi.niveles && compi.niveles[usuario.id]) ? compi.niveles[usuario.id] : "-";
 
     if (isEditMode && puedeEditarColumna(sesionActual, usuario.id)) {
         const select = document.createElement('select');
-        select.className = "border border-gray-500 p-1 rounded bg-gray-700 text-white text-xs w-full text-center outline-none";
+        select.className = "border border-gray-500 p-0.5 rounded bg-gray-700 text-white text-xs w-full text-center outline-none";
         select.onchange = (e) => onCambioNivel(compi.id, usuario.id, e.target.value);
 
         OPCIONES_NIVEL.forEach(opcion => {
@@ -102,6 +102,9 @@ export function renderizarTabla({ usuarios, compis, filtroJugadorId, filtroTipo,
     const tbody = document.getElementById('tableBody');
     const tablaElement = document.querySelector('table');
 
+    tablaElement.classList.remove('table-fixed', 'divide-y', 'divide-gray-700');
+    tablaElement.classList.add('border-separate', 'border-spacing-0');
+
     if (filtroJugadorId !== "Todos") {
         tablaElement.classList.remove('w-full', 'min-w-full');
         tablaElement.classList.add('w-auto');
@@ -122,7 +125,7 @@ export function renderizarTabla({ usuarios, compis, filtroJugadorId, filtroTipo,
 
     compisFiltrados.forEach((compi) => {
         const tr = document.createElement('tr');
-        tr.className = "border-b border-gray-700 cell-hover";
+        tr.className = "cell-hover";
 
         if (limpiarTexto(compi.tipo) !== limpiarTexto(currentTipo)) {
             currentTipo = compi.tipo;
