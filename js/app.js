@@ -10,7 +10,7 @@ import {
     crearCompi,
     eliminarCompi
 } from './services/firestoreService.js';
-import { renderizarTabla } from './ui/tableRenderer.js?v=6';
+import { renderizarTabla } from './ui/tableRenderer.js?v=8';
 import { inicializarListenersTooltip } from './ui/compiTooltip.js';
 import {
     abrirModalJugador,
@@ -27,8 +27,18 @@ const state = {
     sesion: null,
     usuarios: [],
     compis: [],
+    filtrosActivos: [], // Array de { categoria, valor, etiqueta }
     isEditMode: false,
     datosIniciados: false
+};
+
+const ETIQUETAS_CATEGORIA = {
+    jugador: 'Jugador',
+    tipo: 'Tipo',
+    reclutamiento: 'Reclutamiento',
+    entornoEX: 'Entorno EX',
+    bajaResiliencia: 'Baja Resiliencia',
+    aplicaVulnerabilidad: 'Vulnerabilidad'
 };
 
 // ==========================================
@@ -39,8 +49,11 @@ const dom = {
     estadoConexion: document.getElementById('estadoConexion'),
     btnCerrarSesion: document.getElementById('btnCerrarSesion'),
     panelGestionAdmin: document.getElementById('panelGestionAdmin'),
-    filtroJugador: document.getElementById('filtroJugador'),
-    filtroTipo: document.getElementById('filtroTipo'),
+    selectCategoriaFiltro: document.getElementById('selectCategoriaFiltro'),
+    selectValorFiltro: document.getElementById('selectValorFiltro'),
+    btnAgregarFiltro: document.getElementById('btnAgregarFiltro'),
+    btnLimpiarFiltros: document.getElementById('btnLimpiarFiltros'),
+    contenedorChipsFiltros: document.getElementById('contenedorChipsFiltros'),
     btnEdit: document.getElementById('btnEdit'),
     btnAbrirAgregarJugador: document.getElementById('btnAbrirAgregarJugador'),
     btnAbrirQuitarJugador: document.getElementById('btnAbrirQuitarJugador'),
@@ -48,6 +61,92 @@ const dom = {
     btnAbrirQuitarCompi: document.getElementById('btnAbrirQuitarCompi'),
     btnsCerrarModal: document.querySelectorAll('.btn-cerrar-modal')
 };
+
+// ==========================================
+// GESTIÓN DE FILTROS DINÁMICOS
+// ==========================================
+function actualizarOpcionesValorFiltro() {
+    const categoria = dom.selectCategoriaFiltro.value;
+    dom.selectValorFiltro.innerHTML = '';
+
+    let opciones = [];
+
+    if (categoria === 'jugador') {
+        opciones = state.usuarios.map(u => ({
+            valor: u.id,
+            texto: obtenerNombreVisible(u)
+        }));
+    } else if (categoria === 'tipo') {
+        opciones = TODOS_LOS_TIPOS.map(t => ({
+            valor: t,
+            texto: t
+        }));
+    } else if (categoria === 'reclutamiento') {
+        const unicos = [...new Set(
+            state.compis
+                .map(c => (c.reclutamiento || '').trim())
+                .filter(v => v && v !== '-')
+        )].sort((a, b) => a.localeCompare(b));
+
+        opciones = unicos.map(r => ({ valor: r, texto: r }));
+    } else {
+        // entornoEX, bajaResiliencia, aplicaVulnerabilidad
+        opciones = [
+            { valor: 'Si', texto: 'Sí' },
+            { valor: 'No', texto: 'No' }
+        ];
+    }
+
+    opciones.forEach(op => {
+        const opt = document.createElement('option');
+        opt.value = op.valor;
+        opt.textContent = op.texto;
+        dom.selectValorFiltro.appendChild(opt);
+    });
+}
+
+function renderizarChipsFiltros() {
+    const hayFiltros = state.filtrosActivos.length > 0;
+    dom.contenedorChipsFiltros.classList.toggle('hidden', !hayFiltros);
+    dom.btnLimpiarFiltros.classList.toggle('hidden', !hayFiltros);
+    dom.contenedorChipsFiltros.innerHTML = '';
+
+    state.filtrosActivos.forEach((filtro, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-950/90 text-indigo-200 border border-indigo-500/60';
+
+        const textoCategoria = ETIQUETAS_CATEGORIA[filtro.categoria] || filtro.categoria;
+        chip.innerHTML = `
+            <span class="text-indigo-400 font-semibold">${textoCategoria}:</span>
+            <span>${filtro.etiqueta}</span>
+            <button type="button" data-idx="${idx}" class="ml-1 text-indigo-300 hover:text-white font-bold leading-none" title="Quitar filtro">✕</button>
+        `;
+
+        chip.querySelector('button').addEventListener('click', () => {
+            state.filtrosActivos.splice(idx, 1);
+            renderizarChipsFiltros();
+            refrescarTabla();
+        });
+
+        dom.contenedorChipsFiltros.appendChild(chip);
+    });
+}
+
+function agregarFiltroActivo() {
+    const categoria = dom.selectCategoriaFiltro.value;
+    const valor = dom.selectValorFiltro.value;
+    if (!valor) return;
+
+    const opcionSeleccionada = dom.selectValorFiltro.options[dom.selectValorFiltro.selectedIndex];
+    const etiqueta = opcionSeleccionada ? opcionSeleccionada.textContent : valor;
+
+    const yaExiste = state.filtrosActivos.some(f => f.categoria === categoria && f.valor === valor);
+    if (yaExiste) return;
+
+    state.filtrosActivos.push({ categoria, valor, etiqueta });
+    renderizarChipsFiltros();
+    refrescarTabla();
+}
 
 // ==========================================
 // PERMISOS Y VISTA DE SESIÓN
@@ -87,36 +186,11 @@ function actualizarBadgeConexion() {
     }
 }
 
-function inicializarFiltroTipos() {
-    TODOS_LOS_TIPOS.forEach(tipo => {
-        const opt = document.createElement('option');
-        opt.value = tipo;
-        opt.textContent = tipo;
-        dom.filtroTipo.appendChild(opt);
-    });
-}
-
-function actualizarFiltroJugadores() {
-    const valorSeleccionado = dom.filtroJugador.value;
-    dom.filtroJugador.innerHTML = '<option value="Todos">Todos los jugadores</option>';
-
-    state.usuarios.forEach(usuario => {
-        const opt = document.createElement('option');
-        opt.value = usuario.id;
-        opt.textContent = obtenerNombreVisible(usuario);
-        dom.filtroJugador.appendChild(opt);
-    });
-
-    const sigueExistiendo = state.usuarios.some(u => u.id === valorSeleccionado);
-    dom.filtroJugador.value = sigueExistiendo ? valorSeleccionado : "Todos";
-}
-
 function refrescarTabla() {
     renderizarTabla({
         usuarios: state.usuarios,
         compis: state.compis,
-        filtroJugadorId: dom.filtroJugador.value,
-        filtroTipo: dom.filtroTipo.value,
+        filtrosActivos: state.filtrosActivos,
         isEditMode: state.isEditMode,
         sesionActual: state.sesion,
         onCambioNivel: (compiId, usuarioId, nuevoNivel) => {
@@ -133,8 +207,8 @@ function toggleEditMode() {
         ? "Guardar Cambios (Desactivar Edición)"
         : "Activar Modo Edición";
     dom.btnEdit.className = state.isEditMode
-        ? "w-full bg-yellow-600 hover:bg-yellow-500 text-white font-bold py-2.5 px-4 rounded shadow transition-colors"
-        : "w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded shadow transition-colors";
+        ? "w-full sm:w-auto bg-yellow-600 hover:bg-yellow-500 text-white text-sm font-bold py-2 px-4 rounded shadow transition-colors"
+        : "w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-2 px-4 rounded shadow transition-colors";
     refrescarTabla();
 }
 
@@ -147,8 +221,14 @@ function registrarEventos() {
         window.location.href = 'login.html';
     });
 
-    dom.filtroJugador.addEventListener('change', refrescarTabla);
-    dom.filtroTipo.addEventListener('change', refrescarTabla);
+    dom.selectCategoriaFiltro.addEventListener('change', actualizarOpcionesValorFiltro);
+    dom.btnAgregarFiltro.addEventListener('click', agregarFiltroActivo);
+    dom.btnLimpiarFiltros.addEventListener('click', () => {
+        state.filtrosActivos = [];
+        renderizarChipsFiltros();
+        refrescarTabla();
+    });
+
     dom.btnEdit.addEventListener('click', toggleEditMode);
 
     dom.btnAbrirAgregarJugador.addEventListener('click', () => abrirModalJugador('agregar', state.usuarios));
@@ -170,7 +250,7 @@ function registrarEventos() {
 
 function iniciarApp() {
     actualizarBadgeConexion();
-    inicializarFiltroTipos();
+    actualizarOpcionesValorFiltro();
     inicializarListenersTooltip();
     registrarEventos();
 
@@ -189,12 +269,17 @@ function iniciarApp() {
 
             suscribirUsuarios((nuevosUsuarios) => {
                 state.usuarios = nuevosUsuarios;
-                actualizarFiltroJugadores();
+                state.filtrosActivos = state.filtrosActivos.filter(f =>
+                    f.categoria !== 'jugador' || nuevosUsuarios.some(u => u.id === f.valor)
+                );
+                actualizarOpcionesValorFiltro();
+                renderizarChipsFiltros();
                 refrescarTabla();
             });
 
             suscribirCompis((nuevosCompis) => {
                 state.compis = nuevosCompis;
+                actualizarOpcionesValorFiltro();
                 refrescarTabla();
             });
         } else {

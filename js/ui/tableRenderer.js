@@ -17,7 +17,43 @@ function puedeEditarColumna(sesionActual, usuarioId) {
     return false;
 }
 
-function construirColgroup(usuarios, filtroJugadorId) {
+function obtenerUsuariosVisibles(usuarios, filtrosActivos) {
+    const jugadoresFiltrados = filtrosActivos
+        .filter(f => f.categoria === 'jugador')
+        .map(f => f.valor);
+
+    if (jugadoresFiltrados.length === 0) return usuarios;
+    return usuarios.filter(u => jugadoresFiltrados.includes(u.id));
+}
+
+function filtrarCompis(compis, filtrosActivos) {
+    const tipos = filtrosActivos.filter(f => f.categoria === 'tipo').map(f => limpiarTexto(f.valor));
+    const reclutamientos = filtrosActivos.filter(f => f.categoria === 'reclutamiento').map(f => limpiarTexto(f.valor));
+    const entornosEX = filtrosActivos.filter(f => f.categoria === 'entornoEX').map(f => limpiarTexto(f.valor));
+    const bajasResiliencia = filtrosActivos.filter(f => f.categoria === 'bajaResiliencia').map(f => limpiarTexto(f.valor));
+    const vulnerabilidades = filtrosActivos.filter(f => f.categoria === 'aplicaVulnerabilidad').map(f => limpiarTexto(f.valor));
+
+    return compis.filter(compi => {
+        if (tipos.length > 0 && !tipos.includes(limpiarTexto(compi.tipo))) {
+            return false;
+        }
+        if (reclutamientos.length > 0 && !reclutamientos.includes(limpiarTexto(compi.reclutamiento || '-'))) {
+            return false;
+        }
+        if (entornosEX.length > 0 && !entornosEX.includes(limpiarTexto(compi.entornoEX || 'No'))) {
+            return false;
+        }
+        if (bajasResiliencia.length > 0 && !bajasResiliencia.includes(limpiarTexto(compi.bajaResiliencia || 'No'))) {
+            return false;
+        }
+        if (vulnerabilidades.length > 0 && !vulnerabilidades.includes(limpiarTexto(compi.aplicaVulnerabilidad || 'No'))) {
+            return false;
+        }
+        return true;
+    });
+}
+
+function construirColgroup(usuariosVisibles, esVistaReducida) {
     const colgroup = document.createElement('colgroup');
 
     // Columna 1: Tipo (46px en móvil, 64px en desktop)
@@ -30,35 +66,33 @@ function construirColgroup(usuarios, filtroJugadorId) {
     colCompi.className = 'w-[112px] min-w-[112px] md:w-[208px] md:min-w-[208px]';
     colgroup.appendChild(colCompi);
 
-    // Columnas de jugadores
-    usuarios.forEach(usuario => {
-        if (filtroJugadorId === "Todos" || filtroJugadorId === usuario.id) {
-            const colJugador = document.createElement('col');
-            colJugador.className = (filtroJugadorId !== "Todos")
-                ? 'col-jugador-individual'
-                : 'col-jugador';
-            colgroup.appendChild(colJugador);
-        }
+    // Columnas de jugadores visibles
+    usuariosVisibles.forEach(() => {
+        const colJugador = document.createElement('col');
+        colJugador.className = esVistaReducida
+            ? 'col-jugador-individual'
+            : 'col-jugador';
+        colgroup.appendChild(colJugador);
     });
 
     return colgroup;
 }
 
-function construirEncabezadoHTML(usuarios, filtroJugadorId) {
+function construirEncabezadoHTML(usuariosVisibles, esVistaReducida) {
     let trHead = '<tr>';
     trHead += '<th class="px-0.5 py-2 text-center text-[11px] md:text-xs font-bold text-gray-300 w-[46px] min-w-[46px] max-w-[46px] md:w-[64px] md:min-w-[64px] md:max-w-[64px] border-r border-b border-gray-600 sticky top-0 left-0 bg-gray-900 z-30">Tipo</th>';
     trHead += '<th class="px-2 py-2 text-left text-[11px] md:text-xs font-bold text-gray-300 w-[112px] min-w-[112px] max-w-[112px] md:w-[208px] md:min-w-[208px] md:max-w-[208px] border-r border-b border-gray-600 sticky top-0 left-[46px] md:left-[64px] bg-gray-900 z-30">Compi</th>';
 
-    const estiloClaseNombre = (filtroJugadorId !== "Todos")
+    const estiloClaseNombre = esVistaReducida
         ? "text-xs font-semibold text-gray-300 text-center px-1.5 py-1"
         : "nombre-jugador text-[11px] md:text-xs font-semibold text-gray-300 mx-auto";
 
-    usuarios.forEach(usuario => {
-        if (filtroJugadorId === "Todos" || filtroJugadorId === usuario.id) {
-            const claseAnchoExtra = (filtroJugadorId !== "Todos")
-                ? "col-jugador-individual"
-                : "col-jugador";
-            trHead += `<th class="border-r border-b border-gray-600 sticky top-0 bg-gray-900 z-20 align-middle ${claseAnchoExtra}"><div class="${estiloClaseNombre}">${obtenerNombreVisible(usuario)}</div></th>`;        }
+    const claseAnchoExtra = esVistaReducida
+        ? "col-jugador-individual"
+        : "col-jugador";
+
+    usuariosVisibles.forEach(usuario => {
+        trHead += `<th class="border-r border-b border-gray-600 sticky top-0 bg-gray-900 z-20 align-middle ${claseAnchoExtra}"><div class="${estiloClaseNombre}">${obtenerNombreVisible(usuario)}</div></th>`;
     });
 
     trHead += '</tr>';
@@ -96,9 +130,9 @@ function crearCeldaNombreCompi(compi) {
     return tdNombre;
 }
 
-function crearCeldaNivel({ compi, usuario, filtroJugadorId, isEditMode, sesionActual, onCambioNivel }) {
+function crearCeldaNivel({ compi, usuario, esVistaReducida, isEditMode, sesionActual, onCambioNivel }) {
     const tdNivel = document.createElement('td');
-    const claseAnchoCelda = (filtroJugadorId !== "Todos")
+    const claseAnchoCelda = esVistaReducida
         ? "col-jugador-individual"
         : "col-jugador";
     tdNivel.className = `px-1 py-1 text-[11px] md:text-xs text-center border-r border-b border-gray-700 ${claseAnchoCelda}`;
@@ -127,26 +161,38 @@ function crearCeldaNivel({ compi, usuario, filtroJugadorId, isEditMode, sesionAc
     return tdNivel;
 }
 
-export function renderizarTabla({ usuarios, compis, filtroJugadorId, filtroTipo, isEditMode, sesionActual, onCambioNivel }) {
+export function renderizarTabla({ usuarios, compis, filtrosActivos = [], isEditMode, sesionActual, onCambioNivel }) {
     const thead = document.getElementById('tableHead');
     const tbody = document.getElementById('tableBody');
     const tablaElement = document.querySelector('table');
 
     tablaElement.className = 'mx-auto w-max border-separate border-spacing-0 bg-gray-800 transicion-suave';
 
+    const usuariosVisibles = obtenerUsuariosVisibles(usuarios, filtrosActivos);
+    const esVistaReducida = usuariosVisibles.length > 0 && usuariosVisibles.length <= 4;
+
     // Reemplazar colgroup previo para asegurar anchos exactos en todas las filas
     const colgroupAnterior = tablaElement.querySelector('colgroup');
     if (colgroupAnterior) colgroupAnterior.remove();
-    tablaElement.insertBefore(construirColgroup(usuarios, filtroJugadorId), thead);
+    tablaElement.insertBefore(construirColgroup(usuariosVisibles, esVistaReducida), thead);
 
-    thead.innerHTML = construirEncabezadoHTML(usuarios, filtroJugadorId);
+    thead.innerHTML = construirEncabezadoHTML(usuariosVisibles, esVistaReducida);
 
-    const compisFiltrados = compis.filter(c => {
-        if (filtroTipo === "Todos") return true;
-        return limpiarTexto(c.tipo) === limpiarTexto(filtroTipo);
-    });
+    const compisFiltrados = filtrarCompis(compis, filtrosActivos);
 
     tbody.innerHTML = '';
+
+    if (compisFiltrados.length === 0) {
+        const trVacio = document.createElement('tr');
+        const tdVacio = document.createElement('td');
+        tdVacio.colSpan = 2 + usuariosVisibles.length;
+        tdVacio.className = 'py-8 px-4 text-center text-sm text-gray-400';
+        tdVacio.textContent = 'Ningún compi coincide con los filtros seleccionados.';
+        trVacio.appendChild(tdVacio);
+        tbody.appendChild(trVacio);
+        return;
+    }
+
     let currentTipo = "";
 
     compisFiltrados.forEach((compi) => {
@@ -161,17 +207,15 @@ export function renderizarTabla({ usuarios, compis, filtroJugadorId, filtroTipo,
 
         tr.appendChild(crearCeldaNombreCompi(compi));
 
-        usuarios.forEach(usuario => {
-            if (filtroJugadorId === "Todos" || filtroJugadorId === usuario.id) {
-                tr.appendChild(crearCeldaNivel({
-                    compi,
-                    usuario,
-                    filtroJugadorId,
-                    isEditMode,
-                    sesionActual,
-                    onCambioNivel
-                }));
-            }
+        usuariosVisibles.forEach(usuario => {
+            tr.appendChild(crearCeldaNivel({
+                compi,
+                usuario,
+                esVistaReducida,
+                isEditMode,
+                sesionActual,
+                onCambioNivel
+            }));
         });
 
         tbody.appendChild(tr);

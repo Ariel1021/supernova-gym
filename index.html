@@ -31,29 +31,46 @@
         <nav id="miniMenuNav"></nav>
 
         <!-- Panel de Control y Filtros -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-4 sm:mb-6 p-3.5 sm:p-5 bg-gray-900 rounded border border-gray-700 shadow-inner">
-            <div>
-                <label for="filtroJugador" class="block text-xs sm:text-sm font-semibold text-gray-400 mb-1">Filtrar por Jugador</label>
-                <select id="filtroJugador" class="block w-full p-2 sm:p-2.5 text-sm bg-gray-800 border border-gray-600 text-white rounded outline-none">
-                    <option value="Todos">Todos los jugadores</option>
-                </select>
-            </div>
-            
-            <div>
-                <label for="filtroTipo" class="block text-xs sm:text-sm font-semibold text-gray-400 mb-1">Filtrar por Tipo</label>
-                <select id="filtroTipo" class="block w-full p-2 sm:p-2.5 text-sm bg-gray-800 border border-gray-600 text-white rounded outline-none">
-                    <option value="Todos">Todos los tipos</option>
-                </select>
+        <div class="mb-4 sm:mb-6 p-3.5 sm:p-5 bg-gray-900 rounded border border-gray-700 shadow-inner space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <!-- Constructor de nuevos filtros -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs sm:text-sm font-semibold text-gray-400">Filtros:</span>
+
+                    <select id="selectCategoriaFiltro" class="p-2 text-xs sm:text-sm bg-gray-800 border border-gray-600 text-white rounded outline-none focus:border-indigo-500">
+                        <option value="jugador">Jugador</option>
+                        <option value="tipo">Tipo</option>
+                        <option value="reclutamiento">Reclutamiento</option>
+                        <option value="entornoEX">Entorno EX</option>
+                        <option value="bajaResiliencia">Baja Resiliencia</option>
+                        <option value="aplicaVulnerabilidad">Aplica Vulnerabilidad</option>
+                    </select>
+
+                    <select id="selectValorFiltro" class="p-2 text-xs sm:text-sm bg-gray-800 border border-gray-600 text-white rounded outline-none focus:border-indigo-500 min-w-[150px]">
+                    </select>
+
+                    <button id="btnAgregarFiltro" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold py-2 px-3.5 rounded shadow transition-colors">
+                        + Agregar filtro
+                    </button>
+
+                    <button id="btnLimpiarFiltros" type="button" class="hidden text-xs text-gray-400 hover:text-white underline px-2 py-1 transition-colors">
+                        Limpiar todo
+                    </button>
+                </div>
+
+                <!-- Botón Modo Edición -->
+                <div class="w-full sm:w-auto">
+                    <button id="btnEdit" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-2 px-4 rounded shadow transition-colors">
+                        Activar Modo Edición
+                    </button>
+                </div>
             </div>
 
-            <div class="flex items-end">
-                <button id="btnEdit" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm sm:text-base font-bold py-2 sm:py-2.5 px-4 rounded shadow transition-colors">
-                    Activar Modo Edición
-                </button>
-            </div>
+            <!-- Etiquetas de filtros activos -->
+            <div id="contenedorChipsFiltros" class="hidden flex flex-wrap items-center gap-2 pt-2 border-t border-gray-800"></div>
 
             <!-- Botones de Gestión (solo visibles para rol admin) -->
-            <div id="panelGestionAdmin" class="hidden lg:col-span-3 flex flex-wrap gap-2 sm:gap-3 mt-1 sm:mt-2">
+            <div id="panelGestionAdmin" class="hidden flex flex-wrap gap-2 sm:gap-3 pt-2 border-t border-gray-800">
                 <button id="btnAbrirAgregarJugador" class="bg-green-700 hover:bg-green-600 text-white py-1.5 px-3 sm:px-4 rounded text-xs sm:text-sm shadow transition">+ Agregar Jugador</button>
                 <button id="btnAbrirQuitarJugador" class="bg-red-700 hover:bg-red-600 text-white py-1.5 px-3 sm:px-4 rounded text-xs sm:text-sm shadow transition">- Quitar Jugador</button>
                 <button id="btnAbrirAgregarCompi" class="bg-green-700 hover:bg-green-600 text-white py-1.5 px-3 sm:px-4 rounded text-xs sm:text-sm shadow transition">+ Agregar Compi</button>
@@ -148,6 +165,6 @@
     </div>
 
     <!-- Cargar lógica JavaScript modularizada -->
-    <script type="module" src="js/app.js?v=7"></script>
+    <script type="module" src="js/app.js?v=8"></script>
 </body>
 </html>
