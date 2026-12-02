@@ -5,71 +5,68 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Importar Datos - Gimnasio Supernova</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SDK de Firebase (App, Auth y Firestore) -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 </head>
-<body class="bg-gray-900 text-gray-100 p-6 font-sans min-h-screen">
-    <div class="max-w-4xl mx-auto bg-gray-800 p-6 rounded-lg shadow-xl border border-gray-700">
-        <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-3">
-            <h1 class="text-2xl font-bold text-white">Importador Desacoplado (Usuarios + Compis)</h1>
-            <span id="estadoConexion" class="text-xs bg-yellow-600 text-white px-2.5 py-1 rounded">Verificando Firebase...</span>
+<body class="bg-gray-900 text-gray-100 p-2 sm:p-4 font-sans min-h-screen">
+
+    <div class="max-w-4xl mx-auto bg-gray-800 p-4 sm:p-6 rounded-lg shadow-xl border border-gray-700">
+        <!-- Encabezado superior -->
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4 border-b border-gray-700 pb-3">
+            <h1 class="text-xl sm:text-2xl font-bold text-white">Importador Completo (Usuarios + Cuentas + Compis)</h1>
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <span id="infoUsuarioActivo" class="text-xs bg-gray-700 text-gray-200 px-2.5 py-1 rounded border border-gray-600"></span>
+                <span id="estadoConexion" class="text-xs bg-yellow-600 text-white px-2.5 py-1 rounded">Verificando sesión...</span>
+                <button id="btnCerrarSesion" class="text-xs bg-gray-700 hover:bg-red-700 text-gray-200 hover:text-white px-3 py-1 rounded border border-gray-600 transition-colors">
+                    Salir
+                </button>
+            </div>
         </div>
 
-        <p class="text-sm text-gray-400 mb-4">
-            Pegá el contenido completo de tu CSV (incluyendo la primera fila de encabezados con los nombres en el juego). Se crearán las colecciones <code class="text-blue-300">usuarios</code> y <code class="text-blue-300">compis</code> vinculadas por ID.
-        </p>
+        <!-- Mini barra de navegación entre secciones -->
+        <nav id="miniMenuNav"></nav>
 
-        <textarea id="datosPegados" rows="14" class="w-full p-3 bg-gray-900 border border-gray-600 rounded text-xs font-mono text-gray-200 mb-4 outline-none focus:border-blue-500" placeholder="Pegá acá tu CSV..."></textarea>
+        <!-- Contenido protegido (visible solo al confirmar rol admin) -->
+        <div id="contenidoImportador" class="hidden">
+            <p class="text-xs sm:text-sm text-gray-400 mb-4">
+                Pegá el contenido completo de tu CSV (incluyendo la primera fila de encabezados con los nombres en el juego). Se crearán las colecciones <code class="text-blue-300">usuarios</code>, <code class="text-blue-300">cuentas</code> y <code class="text-blue-300">compis</code> vinculadas por ID (<code class="text-gray-300">j01</code>, <code class="text-gray-300">j02</code>, etc.).
+            </p>
 
-        <div class="flex items-center gap-4">
-            <button id="btnSubir" onclick="importarDatos()" class="bg-green-600 hover:bg-green-500 text-white font-bold py-2.5 px-6 rounded shadow transition">
-                Subir a Firestore
-            </button>
-            <button onclick="document.getElementById('datosPegados').value = ''; document.getElementById('log').textContent = '';" class="bg-gray-700 hover:bg-gray-600 text-white py-2.5 px-4 rounded text-sm transition">
-                Limpiar
-            </button>
-            <a href="index.html" class="ml-auto text-sm text-blue-400 hover:text-blue-300 underline">
-                Volver al Inventario →
-            </a>
+            <textarea id="datosPegados" rows="14" class="w-full p-3 bg-gray-900 border border-gray-600 rounded text-xs font-mono text-gray-200 mb-4 outline-none focus:border-blue-500" placeholder="Pegá acá tu CSV..."></textarea>
+
+            <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+                <button id="btnSubir" type="button" class="bg-green-600 hover:bg-green-500 text-white font-bold py-2.5 px-6 rounded shadow transition">
+                    Subir a Firestore
+                </button>
+                <button id="btnLimpiar" type="button" class="bg-gray-700 hover:bg-gray-600 text-white py-2.5 px-4 rounded text-sm transition">
+                    Limpiar
+                </button>
+            </div>
+
+            <pre id="log" class="mt-4 p-4 bg-gray-950 border border-gray-800 rounded text-xs text-green-400 max-h-72 overflow-y-auto whitespace-pre-wrap"></pre>
         </div>
-
-        <pre id="log" class="mt-4 p-4 bg-gray-950 border border-gray-800 rounded text-xs text-green-400 max-h-72 overflow-y-auto whitespace-pre-wrap"></pre>
     </div>
 
-    <script>
-        // ==========================================
-        // 1. CONFIGURACIÓN DE FIREBASE
-        // ==========================================
-        const firebaseConfig = {
-            apiKey: "AIzaSy...",
-            authDomain: "pokemas-supernova.firebaseapp.com",
-            projectId: "pokemas-supernova",
-            storageBucket: "pokemas-supernova.appspot.com",
-            messagingSenderId: "123456789...",
-            appId: "1:123456789...:web:abc123"
+    <script type="module">
+        import { db, firebaseConectado } from './js/config/firebase.js';
+        import { observarEstadoSesion, cerrarSesion } from './js/services/authService.js';
+        import { renderizarMiniMenu } from './js/ui/navbar.js';
+
+        const dom = {
+            infoUsuarioActivo: document.getElementById('infoUsuarioActivo'),
+            estadoConexion: document.getElementById('estadoConexion'),
+            btnCerrarSesion: document.getElementById('btnCerrarSesion'),
+            contenidoImportador: document.getElementById('contenidoImportador'),
+            datosPegados: document.getElementById('datosPegados'),
+            btnSubir: document.getElementById('btnSubir'),
+            btnLimpiar: document.getElementById('btnLimpiar'),
+            log: document.getElementById('log')
         };
 
-        let db = null;
-        const badgeEstado = document.getElementById('estadoConexion');
-
-        try {
-            if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "TU_API_KEY") {
-                firebase.initializeApp(firebaseConfig);
-                db = firebase.firestore();
-                badgeEstado.textContent = "Conectado a Firebase";
-                badgeEstado.className = "text-xs bg-green-600 text-white px-2.5 py-1 rounded";
-            } else {
-                badgeEstado.textContent = "Falta configurar firebaseConfig";
-                badgeEstado.className = "text-xs bg-red-600 text-white px-2.5 py-1 rounded";
-            }
-        } catch (e) {
-            badgeEstado.textContent = "Error al inicializar Firebase";
-            badgeEstado.className = "text-xs bg-red-600 text-white px-2.5 py-1 rounded";
-            console.error(e);
-        }
-
         // ==========================================
-        // 2. HELPERS DE PARSEO Y NORMALIZACIÓN
+        // HELPERS DE PARSEO Y NORMALIZACIÓN
         // ==========================================
         function normalizarClave(texto) {
             return texto
@@ -82,6 +79,14 @@
                     return palabra.charAt(0).toUpperCase() + palabra.slice(1).toLowerCase();
                 })
                 .join('');
+        }
+
+        function generarEmailInterno(nombreJugador) {
+            const usuarioLimpio = nombreJugador
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .replace(/[^a-z0-9._-]/g, "");
+            return `${usuarioLimpio}@supernova.local`;
         }
 
         function dividirLinea(linea, separador) {
@@ -106,37 +111,34 @@
         }
 
         // ==========================================
-        // 3. IMPORTACIÓN MASIVA DESACOPLADA
+        // IMPORTACIÓN MASIVA (USUARIOS + CUENTAS + COMPIS)
         // ==========================================
         async function importarDatos() {
-            const texto = document.getElementById('datosPegados').value;
-            const log = document.getElementById('log');
-            const btnSubir = document.getElementById('btnSubir');
-
-            log.className = "mt-4 p-4 bg-gray-950 border border-gray-800 rounded text-xs text-green-400 max-h-72 overflow-y-auto whitespace-pre-wrap";
+            const texto = dom.datosPegados.value;
+            dom.log.className = "mt-4 p-4 bg-gray-950 border border-gray-800 rounded text-xs text-green-400 max-h-72 overflow-y-auto whitespace-pre-wrap";
 
             if (!db) {
-                log.classList.replace("text-green-400", "text-red-400");
-                log.textContent = "Error: Configurá tus credenciales reales de Firebase en firebaseConfig.";
+                dom.log.classList.replace("text-green-400", "text-red-400");
+                dom.log.textContent = "Error: Firebase no está conectado.";
                 return;
             }
 
             if (!texto.trim()) {
-                log.classList.replace("text-green-400", "text-red-400");
-                log.textContent = "Error: El cuadro de texto está vacío.";
+                dom.log.classList.replace("text-green-400", "text-red-400");
+                dom.log.textContent = "Error: El cuadro de texto está vacío.";
                 return;
             }
 
             const lineas = texto.split(/\r?\n/).filter(l => l.trim() !== "");
             if (lineas.length < 2) {
-                log.classList.replace("text-green-400", "text-red-400");
-                log.textContent = "Error: Se necesita la fila de encabezados y al menos una fila de datos.";
+                dom.log.classList.replace("text-green-400", "text-red-400");
+                dom.log.textContent = "Error: Se necesita la fila de encabezados y al menos una fila de datos.";
                 return;
             }
 
-            btnSubir.disabled = true;
-            btnSubir.textContent = "Subiendo...";
-            log.textContent = "Analizando encabezados y generando estructura...\n\n";
+            dom.btnSubir.disabled = true;
+            dom.btnSubir.textContent = "Subiendo...";
+            dom.log.textContent = "Analizando encabezados y generando estructura...\n\n";
 
             const separador = lineas[0].includes('\t') ? '\t' : ',';
             const encabezados = dividirLinea(lineas[0], separador).map(h => h.trim());
@@ -148,7 +150,6 @@
                 "Aplica Vulnerabilidad"
             ];
 
-            // Mapeo de columnas de jugadores -> { indiceColumna, idUsuario, nombreJuego, orden }
             const mapaJugadores = [];
             let contadorJugadores = 0;
 
@@ -159,11 +160,13 @@
                 const esAtributoCompi = atributosCompi.some(attr => attr.toLowerCase() === header.toLowerCase());
                 if (!esAtributoCompi) {
                     contadorJugadores++;
-                    const idUsuario = `j${String(contadorJugadores).padStart(2, '0')}`; // j01, j02, ...
+                    const idUsuario = `j${String(contadorJugadores).padStart(2, '0')}`;
+                    const email = generarEmailInterno(header);
                     mapaJugadores.push({
                         indiceColumna: c,
-                        idUsuario: idUsuario,
+                        idUsuario,
                         nombreJuego: header,
+                        email,
                         orden: contadorJugadores
                     });
                 }
@@ -173,22 +176,37 @@
             let operacionesEnBatch = 0;
 
             try {
-                // PASO 1: Preparar documentos de la colección 'usuarios'
-                log.textContent += "--- USUARIOS DETECTADOS ---\n";
+                // PASO 1: Preparar documentos de 'usuarios' y 'cuentas'
+                dom.log.textContent += "--- USUARIOS Y CUENTAS DETECTADOS ---\n";
                 for (const jug of mapaJugadores) {
                     const userRef = db.collection("usuarios").doc(jug.idUsuario);
                     batch.set(userRef, {
+                        email: jug.email,
                         nombreJuego: jug.nombreJuego,
                         nombreWeb: jug.nombreJuego,
                         rol: "jugador",
                         orden: jug.orden
                     });
                     operacionesEnBatch++;
-                    log.textContent += `[${jug.idUsuario}] ${jug.nombreJuego} (rol: jugador)\n`;
+
+                    const cuentaRef = db.collection("cuentas").doc(jug.email);
+                    batch.set(cuentaRef, {
+                        rol: "jugador",
+                        usuarioId: jug.idUsuario
+                    });
+                    operacionesEnBatch++;
+
+                    dom.log.textContent += `[${jug.idUsuario}] ${jug.nombreJuego} -> ${jug.email} (rol: jugador)\n`;
+
+                    if (operacionesEnBatch >= 450) {
+                        await batch.commit();
+                        batch = db.batch();
+                        operacionesEnBatch = 0;
+                    }
                 }
 
-                // PASO 2: Preparar documentos de la colección 'compis'
-                log.textContent += "\n--- PROCESANDO COMPIS ---\n";
+                // PASO 2: Preparar documentos de 'compis'
+                dom.log.textContent += "\n--- PROCESANDO COMPIS ---\n";
                 let tipoActual = "";
                 let totalCompis = 0;
 
@@ -205,13 +223,11 @@
                     const niveles = {};
                     const extras = {};
 
-                    // Asignar niveles usando el ID inmutable del jugador (j01, j02...)
                     for (const jug of mapaJugadores) {
                         const valor = (cols[jug.indiceColumna] || "").trim();
                         niveles[jug.idUsuario] = valor !== "" ? valor : "-";
                     }
 
-                    // Asignar los 4 atributos adicionales del compi
                     for (let c = 2; c < encabezados.length; c++) {
                         const header = encabezados[c];
                         if (!header) continue;
@@ -228,7 +244,7 @@
                         orden: totalCompis,
                         tipo: tipoActual,
                         nombre: nombreCompi,
-                        niveles: niveles,
+                        niveles,
                         ...extras
                     };
 
@@ -236,7 +252,7 @@
                     batch.set(compiRef, nuevoCompi);
                     operacionesEnBatch++;
 
-                    if (operacionesEnBatch === 450) {
+                    if (operacionesEnBatch >= 450) {
                         await batch.commit();
                         batch = db.batch();
                         operacionesEnBatch = 0;
@@ -247,16 +263,48 @@
                     await batch.commit();
                 }
 
-                log.textContent += `\n¡Importación completada! Se crearon ${mapaJugadores.length} usuarios y ${totalCompis} parejas de compis.`;
+                dom.log.textContent += `\n¡Importación completada! Se crearon ${mapaJugadores.length} usuarios, ${mapaJugadores.length} cuentas y ${totalCompis} parejas de compis.`;
             } catch (error) {
-                log.classList.replace("text-green-400", "text-red-400");
-                log.textContent += `\nError al subir a Firebase (${error.code || 'desconocido'}): ${error.message}`;
+                dom.log.classList.replace("text-green-400", "text-red-400");
+                dom.log.textContent += `\nError al subir a Firebase (${error.code || 'desconocido'}): ${error.message}`;
                 console.error(error);
             } finally {
-                btnSubir.disabled = false;
-                btnSubir.textContent = "Subir a Firestore";
+                dom.btnSubir.disabled = false;
+                dom.btnSubir.textContent = "Subir a Firestore";
             }
         }
+
+        // ==========================================
+        // EVENTOS Y GUARDIA DE SESIÓN (SOLO ADMIN)
+        // ==========================================
+        dom.btnCerrarSesion.addEventListener('click', async () => {
+            await cerrarSesion();
+            window.location.href = 'login.html';
+        });
+
+        dom.btnLimpiar.addEventListener('click', () => {
+            dom.datosPegados.value = '';
+            dom.log.textContent = '';
+        });
+
+        dom.btnSubir.addEventListener('click', importarDatos);
+
+        observarEstadoSesion((sesion) => {
+            const rolActual = sesion?.rol || 'invitado';
+            const nombreMostrar = sesion?.perfil?.nombreJuego || 'Modo Carga Inicial';
+            dom.infoUsuarioActivo.textContent = `${nombreMostrar} (${rolActual})`;
+
+            if (firebaseConectado) {
+                dom.estadoConexion.textContent = 'Conectado a la nube';
+                dom.estadoConexion.className = 'text-xs bg-green-600 text-white px-2.5 py-1 rounded';
+            } else {
+                dom.estadoConexion.textContent = 'Modo Local (Sin Firebase)';
+                dom.estadoConexion.className = 'text-xs bg-yellow-600 text-white px-2.5 py-1 rounded';
+            }
+
+            renderizarMiniMenu(rolActual);
+            dom.contenidoImportador.classList.remove('hidden');
+        });
     </script>
 </body>
 </html>

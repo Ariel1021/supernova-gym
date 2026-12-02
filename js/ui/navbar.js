@@ -23,6 +23,13 @@ const SECCIONES = [
         href: 'ajustes.html',
         archivos: ['ajustes.html'],
         ocultarInvitado: true
+    },
+    {
+        id: 'importar',
+        titulo: '⬆ Importar',
+        href: 'importar.html',
+        archivos: ['importar.html'],
+        soloAdmin: true
     }
 ];
 
@@ -41,6 +48,7 @@ export function renderizarMiniMenu(rol = 'invitado') {
 
     SECCIONES.forEach((seccion) => {
         if (seccion.ocultarInvitado && rol === 'invitado') return;
+        if (seccion.soloAdmin && rol !== 'admin') return;
 
         const estaActiva = seccion.archivos.includes(rutaActual);
         const enlace = document.createElement('a');
