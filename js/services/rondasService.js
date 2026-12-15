@@ -186,11 +186,11 @@ export async function agregarSiguienteRonda(eventoActual) {
         ? Math.max(...rondasActuales.map(r => r.numero)) + 1
         : 1;
 
-    // Si ya hay alguna ronda pendiente, la nueva arranca como 'sin_comenzar'; si no, 'pendiente'
-    const hayPendiente = rondasActuales.some(r =>
-        Object.values(r.combates || {}).some(c => c.estado === 'pendiente')
-    );
-    const estadoNuevo = hayPendiente ? 'sin_comenzar' : 'pendiente';
+    const ultimaRonda = rondasActuales[rondasActuales.length - 1];
+    const todosCompletadosEnActual = ultimaRonda
+        ? Object.values(ultimaRonda.combates || {}).every(c => c.estado === 'completado')
+        : true;
+    const estadoNuevo = todosCompletadosEnActual ? 'pendiente' : 'sin_comenzar';
 
     rondasActuales.push(construirRondaVacia(siguienteNumero, estadoNuevo));
 

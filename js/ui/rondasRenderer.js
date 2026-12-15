@@ -79,7 +79,7 @@ function renderizarEncabezado(thead, combatesConfig) {
     thead.appendChild(trDebilidades);
 }
 
-function crearSelectorEstado(estadoActual, alCambiarEstado) {
+function crearPlantillaSelectEstado() {
     const select = document.createElement('select');
     select.className = 'bg-black/25 rounded px-1 py-0.5 font-semibold text-center text-[10px] md:text-[11px] cursor-pointer outline-none w-full mt-0.5';
     select.title = 'Cambiar estado del combate';
@@ -95,22 +95,13 @@ function crearSelectorEstado(estadoActual, alCambiarEstado) {
         opt.value = op.valor;
         opt.textContent = op.texto;
         opt.className = 'bg-gray-900 text-white';
-        if (op.valor === estadoActual) opt.selected = true;
         select.appendChild(opt);
     });
 
-    select.addEventListener('change', (e) => alCambiarEstado(e.target.value));
     return select;
 }
 
-function crearCeldaJugador({ usuarioId, usuarios, esAdmin, alCambiarJugador }) {
-    if (!esAdmin) {
-        const usuario = usuarios.find(u => u.id === usuarioId);
-        const span = document.createElement('span');
-        span.textContent = usuario ? obtenerNombreVisible(usuario) : '-';
-        return span;
-    }
-
+function crearPlantillaSelectJugador(usuarios) {
     const select = document.createElement('select');
     select.className = 'w-full bg-gray-900/80 border border-gray-600/80 rounded px-1 py-0.5 text-[11px] md:text-xs text-gray-100 outline-none focus:border-blue-400';
 
@@ -123,16 +114,28 @@ function crearCeldaJugador({ usuarioId, usuarios, esAdmin, alCambiarJugador }) {
         const opt = document.createElement('option');
         opt.value = u.id;
         opt.textContent = obtenerNombreVisible(u);
-        if (u.id === usuarioId) opt.selected = true;
         select.appendChild(opt);
     });
 
+    return select;
+}
+
+function crearCeldaJugador({ usuarioId, mapaUsuarios, editable, plantillaSelect, alCambiarJugador }) {
+    if (!editable) {
+        const usuario = mapaUsuarios.get(usuarioId);
+        const span = document.createElement('span');
+        span.textContent = usuario ? obtenerNombreVisible(usuario) : '-';
+        return span;
+    }
+
+    const select = plantillaSelect.cloneNode(true);
+    select.value = usuarioId || '';
     select.addEventListener('change', (e) => alCambiarJugador(e.target.value));
     return select;
 }
 
-function crearCeldaTickets({ tickets, esAdmin, alCambiarTickets }) {
-    if (!esAdmin) {
+function crearCeldaTickets({ tickets, editable, alCambiarTickets }) {
+    if (!editable) {
         const span = document.createElement('span');
         span.textContent = (tickets !== '' && tickets !== null && tickets !== undefined) ? tickets : '';
         return span;
@@ -158,6 +161,8 @@ export function renderizarTablaRondas({
     evento,
     usuarios,
     esAdmin,
+    rondasEditablesManual = new Set(),
+    onToggleEditarRonda,
     onCambioEstado,
     onCambioRegistro,
     onAgregarFila,
@@ -174,6 +179,10 @@ export function renderizarTablaRondas({
     renderizarEncabezado(thead, evento.combates);
     tbody.innerHTML = '';
 
+    const mapaUsuarios = new Map(usuarios.map(u => [u.id, u]));
+    const plantillaSelectJugador = esAdmin ? crearPlantillaSelectJugador(usuarios) : null;
+    const plantillaSelectEstado = esAdmin ? crearPlantillaSelectEstado() : null;
+
     const rondasOrdenadas = [...(evento.rondas || [])].sort((a, b) => a.numero - b.numero);
 
     rondasOrdenadas.forEach((ronda) => {
@@ -181,6 +190,12 @@ export function renderizarTablaRondas({
         const etiquetaRonda = esExtra
             ? `Ronda ${ronda.numero} (Extra ${ronda.numero - 3})`
             : `Ronda ${ronda.numero}`;
+
+        const todosCompletados = evento.combates.every((_, idx) =>
+            (ronda.combates?.[String(idx)]?.estado || 'sin_comenzar') === 'completado'
+        );
+        const rondaForzadaEditable = esAdmin && rondasEditablesManual.has(ronda.numero);
+        const rondaConEdicionActiva = esAdmin && (!todosCompletados || rondaForzadaEditable);
 
         // Franja divisoria violeta configurable antes de la Ronda 7
         if (ronda.numero === 7) {
@@ -197,13 +212,71 @@ export function renderizarTablaRondas({
             tbody.appendChild(trAviso);
         }
 
-        // En rondas 4+ se muestra siempre la condición; en rondas 1..3 solo se muestra la barra de estado a admins
-        if (esExtra || esAdmin) {
+        const maxFilas = Math.max(
+            ...evento.combates.map((_, idx) => (ronda.combates?.[String(idx)]?.registros?.length || 1))
+        );
+        const tieneFilaCondicion = esExtra || esAdmin;
+        const totalFilasBloque = maxFilas + (tieneFilaCondicion ? 1 : 0);
+
+        // Celda unificada de la columna RONDAS (sin textos 'ESTADO:' ni 'CONDICIÓN:')
+        const tdRonda = document.createElement('td');
+        tdRonda.rowSpan = totalFilasBloque;
+        tdRonda.className = 'sticky left-0 z-10 bg-gray-700 text-gray-100 font-bold italic text-xs md:text-sm text-center align-middle border-r border-b border-gray-600 px-2 py-2';
+
+        const divTextoRonda = document.createElement('div');
+        divTextoRonda.textContent = etiquetaRonda;
+        tdRonda.appendChild(divTextoRonda);
+
+        if (esAdmin) {
+            const divAcciones = document.createElement('div');
+            divAcciones.className = 'flex flex-wrap items-center justify-center gap-1 mt-1.5 not-italic';
+
+            if (rondaConEdicionActiva) {
+                const btnMas = document.createElement('button');
+                btnMas.type = 'button';
+                btnMas.textContent = '+ Fila';
+                btnMas.title = 'Agregar fila de jugador en esta ronda';
+                btnMas.className = 'px-1.5 py-0.5 bg-gray-800 hover:bg-green-700 text-gray-200 hover:text-white border border-gray-500 rounded text-[10px] font-semibold transition-colors';
+                btnMas.addEventListener('click', () => onAgregarFila(ronda.numero));
+                divAcciones.appendChild(btnMas);
+
+                if (maxFilas > 1) {
+                    const btnMenos = document.createElement('button');
+                    btnMenos.type = 'button';
+                    btnMenos.textContent = '- Fila';
+                    btnMenos.title = 'Quitar última fila de esta ronda';
+                    btnMenos.className = 'px-1.5 py-0.5 bg-gray-800 hover:bg-red-700 text-gray-200 hover:text-white border border-gray-500 rounded text-[10px] font-semibold transition-colors';
+                    btnMenos.addEventListener('click', () => onQuitarFila(ronda.numero));
+                    divAcciones.appendChild(btnMenos);
+                }
+            }
+
+            if (todosCompletados && onToggleEditarRonda) {
+                const btnEditar = document.createElement('button');
+                btnEditar.type = 'button';
+                btnEditar.textContent = rondaForzadaEditable ? 'Listo' : '✎ Editar';
+                btnEditar.title = rondaForzadaEditable
+                    ? 'Bloquear edición de esta ronda'
+                    : 'Habilitar edición puntual en esta ronda completada';
+                btnEditar.className = rondaForzadaEditable
+                    ? 'px-2 py-0.5 bg-amber-600 hover:bg-amber-500 text-gray-950 rounded text-[10px] font-bold transition-colors'
+                    : 'px-2 py-0.5 bg-gray-800 hover:bg-indigo-600 text-gray-200 hover:text-white border border-gray-500 rounded text-[10px] font-semibold transition-colors';
+                btnEditar.addEventListener('click', () => onToggleEditarRonda(ronda.numero));
+                divAcciones.appendChild(btnEditar);
+            }
+
+            if (divAcciones.children.length > 0) {
+                tdRonda.appendChild(divAcciones);
+            }
+        }
+
+        let tdRondaInsertada = false;
+
+        // Fila de condiciones y selector de estado de cada combate
+        if (tieneFilaCondicion) {
             const trCondicion = document.createElement('tr');
-            const tdLabelCond = document.createElement('td');
-            tdLabelCond.className = 'sticky left-0 z-10 bg-black text-white font-bold text-xs text-center border-r border-b border-gray-600 py-1.5 px-2';
-            tdLabelCond.textContent = esExtra ? 'CONDICIÓN:' : 'ESTADO:';
-            trCondicion.appendChild(tdLabelCond);
+            trCondicion.appendChild(tdRonda);
+            tdRondaInsertada = true;
 
             evento.combates.forEach((combateConfig, idx) => {
                 const datosCombate = ronda.combates?.[String(idx)] || { estado: 'sin_comenzar', registros: [] };
@@ -225,8 +298,10 @@ export function renderizarTablaRondas({
                 }
 
                 if (esAdmin) {
-                    const selectorEstado = crearSelectorEstado(datosCombate.estado, (nuevoEstado) => {
-                        onCambioEstado(ronda.numero, idx, nuevoEstado);
+                    const selectorEstado = plantillaSelectEstado.cloneNode(true);
+                    selectorEstado.value = datosCombate.estado || 'sin_comenzar';
+                    selectorEstado.addEventListener('change', (e) => {
+                        onCambioEstado(ronda.numero, idx, e.target.value);
                     });
                     contenedor.appendChild(selectorEstado);
                 }
@@ -239,61 +314,30 @@ export function renderizarTablaRondas({
         }
 
         // Filas de registros (Jugador | Tickets)
-        const maxFilas = Math.max(
-            ...evento.combates.map((_, idx) => (ronda.combates?.[String(idx)]?.registros?.length || 1))
-        );
-
         for (let filaIdx = 0; filaIdx < maxFilas; filaIdx++) {
             const trFila = document.createElement('tr');
 
-            if (filaIdx === 0) {
-                const tdRonda = document.createElement('td');
-                tdRonda.rowSpan = maxFilas;
-                tdRonda.className = 'sticky left-0 z-10 bg-gray-700 text-gray-100 font-bold italic text-xs md:text-sm text-center align-middle border-r border-b border-gray-600 px-2 py-2';
-
-                const divTextoRonda = document.createElement('div');
-                divTextoRonda.textContent = etiquetaRonda;
-                tdRonda.appendChild(divTextoRonda);
-
-                if (esAdmin) {
-                    const divBotones = document.createElement('div');
-                    divBotones.className = 'flex items-center justify-center gap-1.5 mt-1.5 not-italic';
-
-                    const btnMas = document.createElement('button');
-                    btnMas.type = 'button';
-                    btnMas.textContent = '+ Fila';
-                    btnMas.title = 'Agregar fila de jugador en esta ronda';
-                    btnMas.className = 'px-1.5 py-0.5 bg-gray-800 hover:bg-green-700 text-gray-200 hover:text-white border border-gray-500 rounded text-[10px] font-semibold transition-colors';
-                    btnMas.addEventListener('click', () => onAgregarFila(ronda.numero));
-                    divBotones.appendChild(btnMas);
-
-                    if (maxFilas > 1) {
-                        const btnMenos = document.createElement('button');
-                        btnMenos.type = 'button';
-                        btnMenos.textContent = '- Fila';
-                        btnMenos.title = 'Quitar última fila de esta ronda';
-                        btnMenos.className = 'px-1.5 py-0.5 bg-gray-800 hover:bg-red-700 text-gray-200 hover:text-white border border-gray-500 rounded text-[10px] font-semibold transition-colors';
-                        btnMenos.addEventListener('click', () => onQuitarFila(ronda.numero));
-                        divBotones.appendChild(btnMenos);
-                    }
-
-                    tdRonda.appendChild(divBotones);
-                }
-
+            if (!tdRondaInsertada) {
                 trFila.appendChild(tdRonda);
+                tdRondaInsertada = true;
             }
 
             evento.combates.forEach((_, combateIdx) => {
                 const datosCombate = ronda.combates?.[String(combateIdx)] || { estado: 'sin_comenzar', registros: [] };
-                const estilo = obtenerEstiloEstado(datosCombate.estado);
+                const estadoCombate = datosCombate.estado || 'sin_comenzar';
+                const estilo = obtenerEstiloEstado(estadoCombate);
                 const registro = datosCombate.registros?.[filaIdx] || { usuarioId: '', tickets: '' };
+
+                // Solo editable para admins cuando el combate está 'pendiente' o la ronda fue desbloqueada con 'Editar'
+                const celdaEditable = esAdmin && (estadoCombate === 'pendiente' || rondaForzadaEditable);
 
                 const tdJugador = document.createElement('td');
                 tdJugador.className = `border-r border-b border-gray-700 px-1.5 py-1 text-center text-xs font-medium ${estilo.claseCelda}`;
                 tdJugador.appendChild(crearCeldaJugador({
                     usuarioId: registro.usuarioId,
-                    usuarios,
-                    esAdmin,
+                    mapaUsuarios,
+                    editable: celdaEditable,
+                    plantillaSelect: plantillaSelectJugador,
                     alCambiarJugador: (nuevoUsuarioId) => {
                         onCambioRegistro(ronda.numero, combateIdx, filaIdx, 'usuarioId', nuevoUsuarioId);
                     }
@@ -303,7 +347,7 @@ export function renderizarTablaRondas({
                 tdTickets.className = `border-r border-b border-gray-600 px-1 py-1 text-center text-xs font-semibold ${estilo.claseCelda}`;
                 tdTickets.appendChild(crearCeldaTickets({
                     tickets: registro.tickets,
-                    esAdmin,
+                    editable: celdaEditable,
                     alCambiarTickets: (nuevosTickets) => {
                         onCambioRegistro(ronda.numero, combateIdx, filaIdx, 'tickets', nuevosTickets);
                     }

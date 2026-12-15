@@ -25,7 +25,8 @@ const state = {
     sesion: null,
     usuarios: [],
     evento: null,
-    datosIniciados: false
+    datosIniciados: false,
+    rondasEditablesManual: new Set()
 };
 
 const dom = {
@@ -94,6 +95,15 @@ function refrescarVista() {
         evento: state.evento,
         usuarios: state.usuarios,
         esAdmin: adminActivo,
+        rondasEditablesManual: state.rondasEditablesManual,
+        onToggleEditarRonda: (numeroRonda) => {
+            if (state.rondasEditablesManual.has(numeroRonda)) {
+                state.rondasEditablesManual.delete(numeroRonda);
+            } else {
+                state.rondasEditablesManual.add(numeroRonda);
+            }
+            refrescarVista();
+        },
         onCambioEstado: (numeroRonda, combateIdx, nuevoEstado) => {
             actualizarEstadoCombate(state.evento, numeroRonda, combateIdx, nuevoEstado);
         },
@@ -218,6 +228,9 @@ async function manejarGuardarEvento() {
             state.evento,
             dom.checkReiniciarRondas.checked
         );
+        if (dom.checkReiniciarRondas.checked) {
+            state.rondasEditablesManual.clear();
+        }
         cerrarModalConfiguracion();
     } catch (error) {
         console.error('Error al guardar el evento:', error);
@@ -254,7 +267,12 @@ function registrarEventos() {
         if (!confirm('¿Eliminar la última ronda agregada y sus registros?')) return;
         dom.btnQuitarUltimaRonda.disabled = true;
         try {
+            const rondas = state.evento.rondas || [];
+            const ultimaRonda = rondas[rondas.length - 1];
             await eliminarUltimaRonda(state.evento);
+            if (ultimaRonda) {
+                state.rondasEditablesManual.delete(ultimaRonda.numero);
+            }
         } finally {
             dom.btnQuitarUltimaRonda.disabled = false;
         }
