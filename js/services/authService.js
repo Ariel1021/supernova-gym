@@ -44,6 +44,7 @@ export async function obtenerPerfilPorEmail(email) {
     return {
         id: doc.id,
         nombreJuego: data.nombreJuego || doc.id,
+        nombreWeb: data.nombreWeb || '',
         email: data.email,
         rol: data.rol || 'jugador'
     };
@@ -70,7 +71,10 @@ export async function loginConEmail(identificador, password) {
     return perfil;
 }
 
-export function entrarComoInvitado() {
+export async function entrarComoInvitado() {
+    if (auth && auth.currentUser) {
+        await auth.signOut();
+    }
     sessionStorage.setItem(CLAVE_INVITADO, 'true');
 }
 
@@ -131,7 +135,7 @@ async function reautenticarUsuarioActual(passwordActual) {
 }
 
 /**
- * Actualiza el nombre visible en la web (nombreJuego) en Firestore.
+ * Actualiza el nombre visible en la web (nombreWeb) en Firestore sin tocar nombreJuego.
  */
 export async function actualizarNombreWeb(usuarioId, nuevoNombre) {
     const nombreLimpio = nuevoNombre.trim();
@@ -139,7 +143,7 @@ export async function actualizarNombreWeb(usuarioId, nuevoNombre) {
         throw new Error('El nombre no puede estar vacío.');
     }
     await db.collection('usuarios').doc(usuarioId).update({
-        nombreJuego: nombreLimpio
+        nombreWeb: nombreLimpio
     });
 }
 

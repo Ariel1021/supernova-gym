@@ -1,5 +1,7 @@
+import { firebaseConectado } from './config/firebase.js';
 import {
     observarEstadoSesion,
+    cerrarSesion,
     formatearIdentificadorVisible,
     actualizarNombreWeb,
     actualizarIdentificadorAcceso,
@@ -10,7 +12,9 @@ import { renderizarMiniMenu } from './ui/navbar.js';
 let perfilActivo = null;
 
 const elements = {
-    subtitulo: document.getElementById('subtituloUsuario'),
+    infoUsuarioActivo: document.getElementById('infoUsuarioActivo'),
+    estadoConexion: document.getElementById('estadoConexion'),
+    btnCerrarSesion: document.getElementById('btnCerrarSesion'),
     alert: document.getElementById('ajustesAlert'),
     contenedor: document.getElementById('contenedorFormularios'),
 
@@ -32,6 +36,16 @@ const elements = {
     passRepetir: document.getElementById('passRepetir'),
     btnPassword: document.getElementById('btnGuardarPassword')
 };
+
+function actualizarBadgeConexion() {
+    if (firebaseConectado) {
+        elements.estadoConexion.textContent = 'Conectado a la nube';
+        elements.estadoConexion.className = 'text-xs bg-green-600 text-white px-2 py-1 rounded';
+    } else {
+        elements.estadoConexion.textContent = 'Modo Local (Sin Firebase)';
+        elements.estadoConexion.className = 'text-xs bg-yellow-600 text-white px-2 py-1 rounded';
+    }
+}
 
 function mostrarAlerta(texto, tipo = 'exito') {
     const estilos = {
@@ -65,11 +79,19 @@ function traducirError(error) {
 }
 
 function actualizarVistaPerfil() {
-    const rolTexto = perfilActivo.rol === 'admin' ? 'Administrador' : 'Jugador';
-    elements.subtitulo.textContent = `${perfilActivo.nombreJuego} (${rolTexto})`;
-    elements.inputNombre.value = perfilActivo.nombreJuego;
+    const rolTexto = perfilActivo.rol === 'admin' ? 'Admin' : 'Jugador';
+    const nombreVisible = perfilActivo.nombreWeb || perfilActivo.nombreJuego;
+    elements.infoUsuarioActivo.textContent = `${nombreVisible} (${rolTexto})`;
+    elements.inputNombre.value = nombreVisible;
     elements.inputIdentificador.value = formatearIdentificadorVisible(perfilActivo.email);
 }
+
+actualizarBadgeConexion();
+
+elements.btnCerrarSesion.addEventListener('click', async () => {
+    await cerrarSesion();
+    window.location.href = 'login.html';
+});
 
 // Guardia de sesión: solo usuarios logueados (no invitados)
 observarEstadoSesion(({ autenticado, rol, perfil }) => {
@@ -95,7 +117,7 @@ elements.formNombre.addEventListener('submit', async (e) => {
 
     try {
         await actualizarNombreWeb(perfilActivo.id, nuevoNombre);
-        perfilActivo.nombreJuego = nuevoNombre;
+        perfilActivo.nombreWeb = nuevoNombre;
         actualizarVistaPerfil();
         mostrarAlerta('Nombre en la web actualizado correctamente.', 'exito');
     } catch (error) {
@@ -125,13 +147,13 @@ elements.formIdentificador.addEventListener('submit', async (e) => {
             passwordActual
         );
         perfilActivo.email = nuevoEmailAuth;
-        elements.passConfirmarIdentificador.value = '';
         actualizarVistaPerfil();
         mostrarAlerta('Usuario/correo de acceso actualizado correctamente.', 'exito');
     } catch (error) {
         console.error('Error al actualizar identificador:', error);
         mostrarAlerta(traducirError(error), 'error');
     } finally {
+        elements.passConfirmarIdentificador.value = '';
         elements.btnIdentificador.disabled = false;
         elements.btnIdentificador.textContent = 'Actualizar acceso';
     }

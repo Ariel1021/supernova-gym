@@ -5,19 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ajustes de Cuenta</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <link rel="icon" type="image/png" href="./favicon.png">
 </head>
 <body class="bg-gray-900 text-gray-100 min-h-screen flex flex-col items-center py-8 px-4">
 
     <div class="w-full max-w-xl">
-        <!-- Encabezado -->
-        <div class="flex items-center justify-between mb-4 border-b border-gray-700 pb-3">
-            <div>
-                <h1 class="text-2xl font-bold text-white">Ajustes de Cuenta</h1>
-                <p id="subtituloUsuario" class="text-sm text-gray-400 mt-0.5">Cargando perfil...</p>
+        <!-- Encabezado superior -->
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4 border-b border-gray-700 pb-3">
+            <h1 class="text-xl sm:text-3xl font-bold text-white">Ajustes de Cuenta</h1>
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <span id="infoUsuarioActivo" class="text-xs bg-gray-700 text-gray-200 px-2.5 py-1 rounded border border-gray-600"></span>
+                <span id="estadoConexion" class="text-xs bg-yellow-600 text-white px-2 py-1 rounded">Cargando...</span>
+                <button type="button" id="btnCerrarSesion" class="text-xs bg-gray-700 hover:bg-red-700 text-gray-200 hover:text-white px-3 py-1 rounded border border-gray-600 transition-colors">
+                    Salir
+                </button>
             </div>
         </div>
 
@@ -25,7 +29,7 @@
         <nav id="miniMenuNav"></nav>
 
         <!-- Alerta global -->
-        <div id="ajustesAlert" class="hidden mb-6 p-3.5 rounded text-sm border"></div>
+        <div id="ajustesAlert" role="alert" class="hidden mb-6 p-3.5 rounded text-sm border"></div>
 
         <!-- Contenedor de formularios (oculto hasta verificar sesión) -->
         <div id="contenedorFormularios" class="hidden space-y-6">
@@ -47,7 +51,7 @@
                         >
                     </div>
                     <div class="flex justify-end">
-                        <button type="submit" id="btnGuardarNombre" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded transition-colors">
+                        <button type="submit" id="btnGuardarNombre" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold rounded transition-colors">
                             Guardar nombre
                         </button>
                     </div>
@@ -67,6 +71,9 @@
                         <input
                             type="text"
                             id="inputIdentificador"
+                            autocomplete="username"
+                            autocapitalize="none"
+                            spellcheck="false"
                             required
                             placeholder="Ej: carlos o jugador@gmail.com"
                             class="w-full p-2.5 bg-gray-900 border border-gray-600 rounded text-white placeholder-gray-500 outline-none focus:border-blue-500 transition-colors"
@@ -77,13 +84,14 @@
                         <input
                             type="password"
                             id="passConfirmarIdentificador"
+                            autocomplete="current-password"
                             required
                             placeholder="••••••••"
                             class="w-full p-2.5 bg-gray-900 border border-gray-600 rounded text-white placeholder-gray-500 outline-none focus:border-blue-500 transition-colors"
                         >
                     </div>
                     <div class="flex justify-end">
-                        <button type="submit" id="btnGuardarIdentificador" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded transition-colors">
+                        <button type="submit" id="btnGuardarIdentificador" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold rounded transition-colors">
                             Actualizar acceso
                         </button>
                     </div>
@@ -101,6 +109,7 @@
                         <input
                             type="password"
                             id="passActual"
+                            autocomplete="current-password"
                             required
                             placeholder="••••••••"
                             class="w-full p-2.5 bg-gray-900 border border-gray-600 rounded text-white placeholder-gray-500 outline-none focus:border-blue-500 transition-colors"
@@ -112,6 +121,7 @@
                             <input
                                 type="password"
                                 id="passNueva"
+                                autocomplete="new-password"
                                 required
                                 minlength="6"
                                 placeholder="••••••••"
@@ -123,6 +133,7 @@
                             <input
                                 type="password"
                                 id="passRepetir"
+                                autocomplete="new-password"
                                 required
                                 minlength="6"
                                 placeholder="••••••••"
@@ -131,7 +142,7 @@
                         </div>
                     </div>
                     <div class="flex justify-end">
-                        <button type="submit" id="btnGuardarPassword" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded transition-colors">
+                        <button type="submit" id="btnGuardarPassword" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold rounded transition-colors">
                             Cambiar contraseña
                         </button>
                     </div>
@@ -141,6 +152,6 @@
         </div>
     </div>
 
-    <script type="module" src="js/ajustes.js?v=2"></script>
+    <script type="module" src="js/ajustes.js"></script>
 </body>
 </html>
