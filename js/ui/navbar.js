@@ -19,14 +19,14 @@ const SECCIONES = [
     },
     {
         id: 'ajustes',
-        titulo: '⚙ Ajustes',
+        titulo: 'Ajustes',
         href: 'ajustes.html',
         archivos: ['ajustes.html'],
         ocultarInvitado: true
     },
     {
         id: 'importar',
-        titulo: '⬆ Importar',
+        titulo: 'Importar',
         href: 'importar.html',
         archivos: ['importar.html'],
         soloAdmin: true
