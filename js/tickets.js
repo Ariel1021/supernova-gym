@@ -9,10 +9,14 @@ import {
 import { renderizarTablaTickets } from './ui/ticketsRenderer.js?v=1';
 import { renderizarMiniMenu } from './ui/navbar.js';
 
+const TOTAL_EVENTO_FIJO = 30;
+let timerGuardadoDia = null;
+
 const state = {
     sesion: null,
     usuarios: [],
-    evento: null
+    evento: null,
+    datosIniciados: false
 };
 
 const dom = {
@@ -22,13 +26,19 @@ const dom = {
     inputDiaEvento: document.getElementById('inputDiaEvento'),
     inputObteniblesFecha: document.getElementById('inputObteniblesFecha'),
     inputTotalObtenibles: document.getElementById('inputTotalObtenibles'),
-    btnGuardarTicketsConfig: document.getElementById('btnGuardarTicketsConfig'),
+    estadoGuardadoDia: document.getElementById('estadoGuardadoDia'),
     mensajeSinDatosTickets: document.getElementById('mensajeSinDatosTickets'),
     contenedorTablaTickets: document.getElementById('contenedorTablaTickets')
 };
 
 function esAdmin() {
     return state.sesion?.rol === 'admin';
+}
+
+function normalizarDia(valor) {
+    const numero = Number(valor);
+    if (!Number.isFinite(numero) || numero < 1) return 1;
+    return Math.floor(numero);
 }
 
 function actualizarBadgeConexion() {
@@ -41,27 +51,32 @@ function actualizarBadgeConexion() {
     }
 }
 
-function sincronizarInputsParametros(ticketsConfig) {
-    const adminActivo = esAdmin();
-    dom.inputDiaEvento.disabled = !adminActivo;
-    dom.inputTotalObtenibles.disabled = !adminActivo;
-    dom.btnGuardarTicketsConfig.classList.toggle('hidden', !adminActivo || !state.evento);
-
-    const diaActual = Number(ticketsConfig.dia) || 1;
-    dom.inputDiaEvento.value = diaActual;
-    dom.inputObteniblesFecha.value = calcularObteniblesHastaLaFecha(diaActual);
-    dom.inputTotalObtenibles.value = ticketsConfig.totalObtenibles ?? 30;
+function mostrarEstadoGuardado(texto, esError = false) {
+    dom.estadoGuardadoDia.textContent = texto;
+    dom.estadoGuardadoDia.className = `text-xs ${esError ? 'text-red-400' : 'text-emerald-400'}`;
+    dom.estadoGuardadoDia.classList.remove('hidden');
 }
 
-function refrescarVista() {
-    const diaGuardado = state.evento?.ticketsConfig?.dia || 1;
+function sincronizarInputsParametros(diaActual) {
+    const adminActivo = esAdmin();
+    dom.inputDiaEvento.disabled = !adminActivo || !state.evento;
+
+    if (document.activeElement !== dom.inputDiaEvento) {
+        dom.inputDiaEvento.value = diaActual;
+    }
+    dom.inputObteniblesFecha.value = calcularObteniblesHastaLaFecha(diaActual);
+    dom.inputTotalObtenibles.value = TOTAL_EVENTO_FIJO;
+}
+
+function renderizarConDia(dia) {
+    const diaNormalizado = normalizarDia(dia);
     const ticketsConfig = {
-        dia: diaGuardado,
-        obteniblesHastaLaFecha: calcularObteniblesHastaLaFecha(diaGuardado),
-        totalObtenibles: state.evento?.ticketsConfig?.totalObtenibles ?? 30
+        dia: diaNormalizado,
+        obteniblesHastaLaFecha: calcularObteniblesHastaLaFecha(diaNormalizado),
+        totalObtenibles: TOTAL_EVENTO_FIJO
     };
 
-    sincronizarInputsParametros(ticketsConfig);
+    sincronizarInputsParametros(diaNormalizado);
 
     if (!state.evento || !state.evento.rondas || state.evento.rondas.length === 0) {
         dom.mensajeSinDatosTickets.classList.remove('hidden');
@@ -79,35 +94,50 @@ function refrescarVista() {
     });
 }
 
+function refrescarVista() {
+    const diaGuardado = state.evento?.ticketsConfig?.dia || 1;
+    renderizarConDia(diaGuardado);
+}
+
+async function guardarDiaEnNube(diaNormalizado) {
+    if (!esAdmin() || !state.evento) return;
+
+    mostrarEstadoGuardado('Guardando...');
+    try {
+        await actualizarParametrosTickets(state.evento, {
+            dia: diaNormalizado
+        });
+        mostrarEstadoGuardado('Guardado');
+        setTimeout(() => dom.estadoGuardadoDia.classList.add('hidden'), 1800);
+    } catch (error) {
+        console.error('Error al guardar el día del evento:', error);
+        mostrarEstadoGuardado('Error al guardar', true);
+    }
+}
+
 function registrarEventos() {
     dom.btnCerrarSesion.addEventListener('click', async () => {
         await cerrarSesion();
         window.location.href = 'login.html';
     });
 
-    // Actualizar vista previa de obtenibles al cambiar el día
     dom.inputDiaEvento.addEventListener('input', () => {
-        dom.inputObteniblesFecha.value = calcularObteniblesHastaLaFecha(dom.inputDiaEvento.value);
+        const valorCrudo = dom.inputDiaEvento.value;
+        if (valorCrudo === '') return;
+
+        const diaNormalizado = normalizarDia(valorCrudo);
+        renderizarConDia(diaNormalizado);
+
+        clearTimeout(timerGuardadoDia);
+        timerGuardadoDia = setTimeout(() => {
+            guardarDiaEnNube(diaNormalizado);
+        }, 400);
     });
 
-    dom.btnGuardarTicketsConfig.addEventListener('click', async () => {
-        if (!esAdmin() || !state.evento) return;
-
-        dom.btnGuardarTicketsConfig.disabled = true;
-        dom.btnGuardarTicketsConfig.textContent = 'Guardando...';
-
-        try {
-            await actualizarParametrosTickets(state.evento, {
-                dia: dom.inputDiaEvento.value,
-                totalObtenibles: dom.inputTotalObtenibles.value
-            });
-        } catch (error) {
-            console.error('Error al guardar parámetros de tickets:', error);
-            alert('No se pudieron guardar los parámetros.');
-        } finally {
-            dom.btnGuardarTicketsConfig.disabled = false;
-            dom.btnGuardarTicketsConfig.textContent = 'Guardar Parámetros';
-        }
+    dom.inputDiaEvento.addEventListener('blur', () => {
+        const diaNormalizado = normalizarDia(dom.inputDiaEvento.value);
+        dom.inputDiaEvento.value = diaNormalizado;
+        renderizarConDia(diaNormalizado);
     });
 }
 
@@ -125,18 +155,24 @@ function iniciar() {
         renderizarMiniMenu(sesion.rol);
 
         const etiquetasRol = { admin: 'Admin', jugador: 'Jugador', invitado: 'Solo lectura' };
-        const nombreMostrar = sesion.perfil?.nombreJuego || 'Invitado';
+        const nombreMostrar = sesion.perfil?.nombreWeb || sesion.perfil?.nombreJuego || 'Invitado';
         dom.infoUsuarioActivo.textContent = `${nombreMostrar} (${etiquetasRol[sesion.rol] || sesion.rol})`;
 
-        suscribirUsuarios((usuarios) => {
-            state.usuarios = usuarios;
-            refrescarVista();
-        });
+        if (!state.datosIniciados) {
+            state.datosIniciados = true;
 
-        suscribirEventoRondas((evento) => {
-            state.evento = evento;
+            suscribirUsuarios((usuarios) => {
+                state.usuarios = usuarios;
+                refrescarVista();
+            });
+
+            suscribirEventoRondas((evento) => {
+                state.evento = evento;
+                refrescarVista();
+            });
+        } else {
             refrescarVista();
-        });
+        }
     });
 }
 
