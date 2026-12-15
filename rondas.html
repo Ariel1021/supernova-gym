@@ -21,7 +21,7 @@
             <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                 <span id="infoUsuarioActivo" class="text-xs bg-gray-700 text-gray-200 px-2.5 py-1 rounded border border-gray-600"></span>
                 <span id="estadoConexion" class="text-xs bg-yellow-600 text-white px-2 py-1 rounded">Cargando...</span>
-                <button id="btnCerrarSesion" class="text-xs bg-gray-700 hover:bg-red-700 text-gray-200 hover:text-white px-3 py-1 rounded border border-gray-600 transition-colors">
+                <button type="button" id="btnCerrarSesion" class="text-xs bg-gray-700 hover:bg-red-700 text-gray-200 hover:text-white px-3 py-1 rounded border border-gray-600 transition-colors">
                     Salir
                 </button>
             </div>
@@ -30,23 +30,23 @@
         <!-- Mini barra de navegación entre secciones -->
         <nav id="miniMenuNav"></nav>
 
-        <!-- Panel de Control (Visible completo solo para Admins) -->
-        <div id="panelAdminRondas" class="hidden flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-6 p-3.5 sm:p-4 bg-gray-900 rounded border border-gray-700 shadow-inner">
-            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                <button id="btnConfigurarEvento" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 px-4 rounded text-xs sm:text-sm shadow transition-colors">
+        <!-- Barra de Control y Leyenda (Botones solo para Admins; leyenda visible para todos) -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-6 p-3.5 sm:p-4 bg-gray-900 rounded border border-gray-700 shadow-inner">
+            <div id="panelAdminRondas" class="hidden flex flex-wrap items-center gap-2 sm:gap-3">
+                <button type="button" id="btnConfigurarEvento" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 px-4 rounded text-xs sm:text-sm shadow transition-colors">
                     ⚙ Configurar / Editar Evento
                 </button>
-                <button id="btnAgregarRonda" class="hidden bg-green-700 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded text-xs sm:text-sm shadow transition-colors">
+                <button type="button" id="btnAgregarRonda" class="hidden bg-green-700 hover:bg-green-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-2 px-4 rounded text-xs sm:text-sm shadow transition-colors">
                     + Agregar Siguiente Ronda
                 </button>
-                <button id="btnQuitarUltimaRonda" class="hidden bg-red-800 hover:bg-red-700 text-white font-semibold py-2 px-3 rounded text-xs sm:text-sm shadow transition-colors">
+                <button type="button" id="btnQuitarUltimaRonda" class="hidden bg-red-800 hover:bg-red-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-2 px-3 rounded text-xs sm:text-sm shadow transition-colors">
                     - Quitar Última Ronda
                 </button>
             </div>
 
             <!-- Leyenda rápida de estados -->
-            <div class="flex flex-wrap items-center gap-3 text-xs text-gray-300">
-                <span class="font-semibold text-gray-400">Estados (clic en condición):</span>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-gray-300 ml-auto">
+                <span class="font-semibold text-gray-400">Estados:</span>
                 <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-700 border border-emerald-400 inline-block"></span> Completado</span>
                 <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-600 border border-amber-300 inline-block"></span> Pendiente</span>
                 <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-blue-800 border border-blue-400 inline-block"></span> Sin comenzar</span>
@@ -97,12 +97,12 @@
                 </label>
                 <div class="flex gap-3 ml-auto">
                     <button type="button" id="btnCancelarModalConfig" class="px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white text-sm rounded transition">Cancelar</button>
-                    <button type="button" id="btnGuardarEvento" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold rounded transition">Guardar Evento</button>
+                    <button type="button" id="btnGuardarEvento" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-bold rounded transition">Guardar Evento</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <script type="module" src="js/rondas.js?v=3"></script>
+    <script type="module" src="js/rondas.js"></script>
 </body>
 </html>

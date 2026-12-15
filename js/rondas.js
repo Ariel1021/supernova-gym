@@ -24,7 +24,8 @@ const CONDICIONES_SUGERIDAS = [
 const state = {
     sesion: null,
     usuarios: [],
-    evento: null
+    evento: null,
+    datosIniciados: false
 };
 
 const dom = {
@@ -48,6 +49,14 @@ const dom = {
 
 function esAdmin() {
     return state.sesion?.rol === 'admin';
+}
+
+function escaparAtributo(valor) {
+    return String(valor ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
 }
 
 function actualizarBadgeConexion() {
@@ -119,7 +128,7 @@ function abrirModalConfiguracion() {
         card.className = 'bg-gray-900 border border-gray-700 rounded-lg p-3.5 space-y-2.5';
 
         const opcionesTipo = TODOS_LOS_TIPOS.map(t =>
-            `<option value="${t}" ${t === previo.debilidad ? 'selected' : ''}>${t}</option>`
+            `<option value="${escaparAtributo(t)}" ${t === previo.debilidad ? 'selected' : ''}>${escaparAtributo(t)}</option>`
         ).join('');
 
         card.innerHTML = `
@@ -129,7 +138,7 @@ function abrirModalConfiguracion() {
             <div class="grid grid-cols-2 gap-2">
                 <div>
                     <label class="block text-[11px] text-gray-400 mb-1">Rival</label>
-                    <input type="text" data-combate="${i}" data-campo="rival" value="${previo.rival || ''}" placeholder="Ej. Lider Roco"
+                    <input type="text" data-combate="${i}" data-campo="rival" value="${escaparAtributo(previo.rival)}" placeholder="Ej. Lider Roco"
                         class="w-full p-2 bg-gray-800 border border-gray-600 rounded text-xs text-white outline-none focus:border-indigo-400">
                 </div>
                 <div>
@@ -142,11 +151,11 @@ function abrirModalConfiguracion() {
             </div>
             <div class="space-y-1.5 pt-1">
                 <label class="block text-[11px] text-gray-400">Condiciones cíclicas (Rondas 4, 5 y 6)</label>
-                <input type="text" list="listaCondiciones" data-combate="${i}" data-cond="0" value="${previo.condicionesBase?.[0] || ''}" placeholder="Condición Ronda 4 (Extra 1)"
+                <input type="text" list="listaCondiciones" data-combate="${i}" data-cond="0" value="${escaparAtributo(previo.condicionesBase?.[0])}" placeholder="Condición Ronda 4 (Extra 1)"
                     class="w-full p-1.5 bg-gray-800 border border-gray-600 rounded text-xs text-white outline-none focus:border-indigo-400">
-                <input type="text" list="listaCondiciones" data-combate="${i}" data-cond="1" value="${previo.condicionesBase?.[1] || ''}" placeholder="Condición Ronda 5 (Extra 2)"
+                <input type="text" list="listaCondiciones" data-combate="${i}" data-cond="1" value="${escaparAtributo(previo.condicionesBase?.[1])}" placeholder="Condición Ronda 5 (Extra 2)"
                     class="w-full p-1.5 bg-gray-800 border border-gray-600 rounded text-xs text-white outline-none focus:border-indigo-400">
-                <input type="text" list="listaCondiciones" data-combate="${i}" data-cond="2" value="${previo.condicionesBase?.[2] || ''}" placeholder="Condición Ronda 6 (Extra 3)"
+                <input type="text" list="listaCondiciones" data-combate="${i}" data-cond="2" value="${escaparAtributo(previo.condicionesBase?.[2])}" placeholder="Condición Ronda 6 (Extra 3)"
                     class="w-full p-1.5 bg-gray-800 border border-gray-600 rounded text-xs text-white outline-none focus:border-indigo-400">
             </div>
         `;
@@ -231,14 +240,23 @@ function registrarEventos() {
     dom.btnGuardarEvento.addEventListener('click', manejarGuardarEvento);
 
     dom.btnAgregarRonda.addEventListener('click', async () => {
-        if (!esAdmin()) return;
-        await agregarSiguienteRonda(state.evento);
+        if (!esAdmin() || !state.evento) return;
+        dom.btnAgregarRonda.disabled = true;
+        try {
+            await agregarSiguienteRonda(state.evento);
+        } finally {
+            dom.btnAgregarRonda.disabled = false;
+        }
     });
 
     dom.btnQuitarUltimaRonda.addEventListener('click', async () => {
-        if (!esAdmin()) return;
-        if (confirm('¿Eliminar la última ronda agregada y sus registros?')) {
+        if (!esAdmin() || !state.evento) return;
+        if (!confirm('¿Eliminar la última ronda agregada y sus registros?')) return;
+        dom.btnQuitarUltimaRonda.disabled = true;
+        try {
             await eliminarUltimaRonda(state.evento);
+        } finally {
+            dom.btnQuitarUltimaRonda.disabled = false;
         }
     });
 }
@@ -257,18 +275,24 @@ function iniciar() {
         renderizarMiniMenu(sesion.rol);
 
         const etiquetasRol = { admin: 'Admin', jugador: 'Jugador', invitado: 'Solo lectura' };
-        const nombreMostrar = sesion.perfil?.nombreJuego || 'Invitado';
+        const nombreMostrar = sesion.perfil?.nombreWeb || sesion.perfil?.nombreJuego || 'Invitado';
         dom.infoUsuarioActivo.textContent = `${nombreMostrar} (${etiquetasRol[sesion.rol] || sesion.rol})`;
 
-        suscribirUsuarios((usuarios) => {
-            state.usuarios = usuarios;
-            refrescarVista();
-        });
+        if (!state.datosIniciados) {
+            state.datosIniciados = true;
 
-        suscribirEventoRondas((evento) => {
-            state.evento = evento;
+            suscribirUsuarios((usuarios) => {
+                state.usuarios = usuarios;
+                refrescarVista();
+            });
+
+            suscribirEventoRondas((evento) => {
+                state.evento = evento;
+                refrescarVista();
+            });
+        } else {
             refrescarVista();
-        });
+        }
     });
 }
 

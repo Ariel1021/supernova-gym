@@ -97,10 +97,15 @@ export async function guardarConfiguracionEvento(combatesConfig, reglaRonda7, ev
             construirRondaVacia(3, 'sin_comenzar')
         ];
 
+    const ticketsConfig = (!reiniciarRondas && eventoActual?.ticketsConfig?.dia)
+        ? { dia: Number(eventoActual.ticketsConfig.dia) || 1 }
+        : { dia: 1 };
+
     const payload = {
         combates: combatesConfig,
         reglaRonda7: reglaRonda7 || 'A PARTIR DE AQUÍ SÓLO SIRVE EL DAÑO SUPEREFICAZ',
         rondas,
+        ticketsConfig,
         actualizadoEn: new Date().toISOString()
     };
 
@@ -283,16 +288,14 @@ export async function actualizarRegistroCombate(eventoActual, numeroRonda, comba
 }
 
 // ==========================================
-// ACTUALIZAR CONFIGURACIÓN DE TICKETS DEL EVENTO (ADMIN)
+// ACTUALIZAR DÍA DEL EVENTO PARA TICKETS (ADMIN)
 // ==========================================
-export async function actualizarParametrosTickets(eventoActual, { dia, totalObtenibles }) {
+export async function actualizarParametrosTickets(eventoActual, { dia }) {
     if (!eventoActual) return;
 
-    const diaNormalizado = Math.max(1, Number(dia) || 1);
+    const diaNormalizado = Math.max(1, Math.floor(Number(dia) || 1));
     const ticketsConfig = {
-        dia: diaNormalizado,
-        obteniblesHastaLaFecha: calcularObteniblesHastaLaFecha(diaNormalizado),
-        totalObtenibles: Number(totalObtenibles) || 0
+        dia: diaNormalizado
     };
 
     if (db) {
