@@ -45,6 +45,7 @@ function validarFormulario(identificador, password) {
 function traducirErrorAuth(error) {
     switch (error.code) {
         case 'auth/invalid-credential':
+        case 'auth/invalid-email':
         case 'auth/user-not-found':
         case 'auth/wrong-password':
             return 'Usuario/correo o contraseña incorrectos.';
@@ -64,6 +65,7 @@ elements.togglePassword.addEventListener('click', () => {
     const esPassword = elements.password.type === 'password';
     elements.password.type = esPassword ? 'text' : 'password';
     elements.togglePassword.textContent = esPassword ? 'Ocultar' : 'Mostrar';
+    elements.togglePassword.setAttribute('aria-pressed', String(esPassword));
 });
 
 // Acceso con usuario/correo y contraseña
