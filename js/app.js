@@ -46,7 +46,8 @@ const dom = {
     panelGestionAdmin: document.getElementById('panelGestionAdmin'),
     selectCategoriaFiltro: document.getElementById('selectCategoriaFiltro'),
     selectValorFiltro: document.getElementById('selectValorFiltro'),
-    btnAgregarFiltro: document.getElementById('btnAgregarFiltro'),
+    btnAgregarFiltroOr: document.getElementById('btnAgregarFiltroOr'),
+    btnAgregarFiltroAnd: document.getElementById('btnAgregarFiltroAnd'),
     btnLimpiarFiltros: document.getElementById('btnLimpiarFiltros'),
     contenedorChipsFiltros: document.getElementById('contenedorChipsFiltros'),
     btnEdit: document.getElementById('btnEdit'),
@@ -101,14 +102,22 @@ function renderizarChipsFiltros() {
     dom.contenedorChipsFiltros.innerHTML = '';
 
     state.filtrosActivos.forEach((filtro, idx) => {
+        const esAnd = filtro.modo === 'and' && filtro.categoria !== 'jugador';
         const chip = document.createElement('span');
-        chip.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-950/90 text-indigo-200 border border-indigo-500/60';
+        chip.className = esAnd
+            ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-950/90 text-red-200 border border-red-500/60'
+            : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-950/90 text-emerald-200 border border-emerald-500/60';
 
         const textoCategoria = ETIQUETAS_CATEGORIA[filtro.categoria] || filtro.categoria;
+        const badgeModo = filtro.categoria === 'jugador'
+            ? ''
+            : `<span class="text-[10px] font-bold opacity-80">${esAnd ? 'Y' : 'O'}</span>`;
+
         chip.innerHTML = `
-            <span class="text-indigo-400 font-semibold">${textoCategoria}:</span>
+            ${badgeModo}
+            <span class="font-semibold">${textoCategoria}:</span>
             <span>${filtro.etiqueta}</span>
-            <button type="button" data-idx="${idx}" class="ml-1 text-indigo-300 hover:text-white font-bold leading-none" title="Quitar filtro">✕</button>
+            <button type="button" data-idx="${idx}" class="ml-1 hover:text-white font-bold leading-none" title="Quitar filtro">✕</button>
         `;
 
         chip.querySelector('button').addEventListener('click', () => {
@@ -121,7 +130,7 @@ function renderizarChipsFiltros() {
     });
 }
 
-function agregarFiltroActivo() {
+function agregarFiltroActivo(modo = 'or') {
     const categoria = dom.selectCategoriaFiltro.value;
     const valor = dom.selectValorFiltro.value;
     if (!valor) return;
@@ -129,14 +138,18 @@ function agregarFiltroActivo() {
     const opcionSeleccionada = dom.selectValorFiltro.options[dom.selectValorFiltro.selectedIndex];
     const etiqueta = opcionSeleccionada ? opcionSeleccionada.textContent : valor;
 
-    const yaExiste = state.filtrosActivos.some(f => f.categoria === categoria && f.valor === valor);
-    if (yaExiste) return;
+    const modoFinal = categoria === 'jugador' ? 'or' : modo;
+    const existente = state.filtrosActivos.find(f => f.categoria === categoria && f.valor === valor);
 
-    state.filtrosActivos.push({ categoria, valor, etiqueta });
+    if (existente) {
+        existente.modo = modoFinal;
+    } else {
+        state.filtrosActivos.push({ categoria, valor, etiqueta, modo: modoFinal });
+    }
+
     renderizarChipsFiltros();
     refrescarTabla();
 }
-
 function aplicarPermisosDeRol(sesion) {
     const etiquetasRol = {
         admin: 'Admin',
@@ -217,7 +230,8 @@ function registrarEventos() {
     });
 
     dom.selectCategoriaFiltro.addEventListener('change', actualizarOpcionesValorFiltro);
-    dom.btnAgregarFiltro.addEventListener('click', agregarFiltroActivo);
+    dom.btnAgregarFiltroOr.addEventListener('click', () => agregarFiltroActivo('or'));
+    dom.btnAgregarFiltroAnd.addEventListener('click', () => agregarFiltroActivo('and'));
     dom.btnLimpiarFiltros.addEventListener('click', () => {
         state.filtrosActivos = [];
         renderizarChipsFiltros();

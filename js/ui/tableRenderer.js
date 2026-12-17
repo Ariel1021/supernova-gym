@@ -26,33 +26,38 @@ function obtenerUsuariosVisibles(usuarios, filtrosActivos) {
     return usuarios.filter(u => jugadoresFiltrados.includes(u.id));
 }
 
-function filtrarCompis(compis, filtrosActivos) {
-    const tipos = filtrosActivos.filter(f => f.categoria === 'tipo').map(f => limpiarTexto(f.valor));
-    const reclutamientos = filtrosActivos.filter(f => f.categoria === 'reclutamiento').map(f => limpiarTexto(f.valor));
-    const entornosEX = filtrosActivos.filter(f => f.categoria === 'entornoEX').map(f => limpiarTexto(f.valor));
-    const bajasResiliencia = filtrosActivos.filter(f => f.categoria === 'bajaResiliencia').map(f => limpiarTexto(f.valor));
-    const vulnerabilidades = filtrosActivos.filter(f => f.categoria === 'aplicaVulnerabilidad').map(f => limpiarTexto(f.valor));
+function compiCumpleFiltro(compi, filtro) {
+    const valorBuscado = limpiarTexto(filtro.valor);
 
-    return compis.filter(compi => {
-        if (tipos.length > 0 && !tipos.includes(limpiarTexto(compi.tipo))) {
-            return false;
-        }
-        if (reclutamientos.length > 0 && !reclutamientos.includes(limpiarTexto(compi.reclutamiento || '-'))) {
-            return false;
-        }
-        if (entornosEX.length > 0 && !entornosEX.includes(limpiarTexto(compi.entornoEX || 'No'))) {
-            return false;
-        }
-        if (bajasResiliencia.length > 0 && !bajasResiliencia.includes(limpiarTexto(compi.bajaResiliencia || 'No'))) {
-            return false;
-        }
-        if (vulnerabilidades.length > 0 && !vulnerabilidades.includes(limpiarTexto(compi.aplicaVulnerabilidad || 'No'))) {
-            return false;
-        }
-        return true;
-    });
+    switch (filtro.categoria) {
+        case 'tipo':
+            return limpiarTexto(compi.tipo) === valorBuscado;
+        case 'reclutamiento':
+            return limpiarTexto(compi.reclutamiento || '-') === valorBuscado;
+        case 'entornoEX':
+            return limpiarTexto(compi.entornoEX || 'No') === valorBuscado;
+        case 'bajaResiliencia':
+            return limpiarTexto(compi.bajaResiliencia || 'No') === valorBuscado;
+        case 'aplicaVulnerabilidad':
+            return limpiarTexto(compi.aplicaVulnerabilidad || 'No') === valorBuscado;
+        default:
+            return true;
+    }
 }
 
+function filtrarCompis(compis, filtrosActivos) {
+    const filtrosCompi = filtrosActivos.filter(f => f.categoria !== 'jugador');
+    if (filtrosCompi.length === 0) return compis;
+
+    const filtrosOr = filtrosCompi.filter(f => f.modo !== 'and');
+    const filtrosAnd = filtrosCompi.filter(f => f.modo === 'and');
+
+    return compis.filter(compi => {
+        const cumpleOr = filtrosOr.length === 0 || filtrosOr.some(f => compiCumpleFiltro(compi, f));
+        const cumpleAnd = filtrosAnd.length === 0 || filtrosAnd.every(f => compiCumpleFiltro(compi, f));
+        return cumpleOr && cumpleAnd;
+    });
+}
 function construirColgroup(usuariosVisibles, esVistaReducida) {
     const colgroup = document.createElement('colgroup');
 
