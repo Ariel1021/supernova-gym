@@ -5,69 +5,25 @@ import {
     obtenerNombreVisible
 } from '../utils/formatters.js';
 
-let accionActualJugador = 'agregar';
-let accionActualCompi = 'agregar';
+let compiEditandoId = null;
 
 export function cerrarModales() {
+    compiEditandoId = null;
     document.getElementById('modalJugador').classList.add('hidden');
     document.getElementById('modalCompi').classList.add('hidden');
 }
 
-export function abrirModalJugador(accion, usuarios) {
-    accionActualJugador = accion;
+export function abrirModalAgregarJugador() {
     const modal = document.getElementById('modalJugador');
-    const titulo = document.getElementById('modalJugadorTitulo');
-    const campoNombre = document.getElementById('campoNombreJugador');
-    const campoSelect = document.getElementById('campoSelectJugador');
     const inputNombre = document.getElementById('inputNombreJugador');
-    const selectJugador = document.getElementById('selectEliminarJugador');
-    const btn = document.getElementById('btnConfirmarJugador');
-
     inputNombre.value = "";
     modal.classList.remove('hidden');
-
-    if (accion === 'agregar') {
-        titulo.textContent = "Agregar Nuevo Jugador";
-        campoNombre.classList.remove('hidden');
-        campoSelect.classList.add('hidden');
-        btn.textContent = "Agregar";
-        btn.className = "px-4 py-2 bg-green-600 hover:bg-green-500 text-white font-bold rounded transition";
-    } else {
-        titulo.textContent = "Eliminar Jugador";
-        campoNombre.classList.add('hidden');
-        campoSelect.classList.remove('hidden');
-        btn.textContent = "Eliminar";
-        btn.className = "px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-bold rounded transition";
-
-        selectJugador.innerHTML = "";
-        usuarios.forEach(u => {
-            const opt = document.createElement('option');
-            opt.value = u.id;
-            opt.textContent = obtenerNombreVisible(u);
-            selectJugador.appendChild(opt);
-        });
-    }
+    inputNombre.focus();
 }
 
-export function abrirModalCompi(accion, compis) {
-    accionActualCompi = accion;
-    const modal = document.getElementById('modalCompi');
-    const titulo = document.getElementById('modalCompiTitulo');
-    const camposAgregar = document.getElementById('camposAgregarCompi');
-    const camposQuitar = document.getElementById('camposQuitarCompi');
+function poblarSelectsCompi() {
     const selectTipo = document.getElementById('selectTipoCompi');
-    const inputNombre = document.getElementById('inputNombreCompi');
     const selectReclutamiento = document.getElementById('selectReclutamientoCompi');
-    const selectEliminar = document.getElementById('selectEliminarCompi');
-    const btn = document.getElementById('btnConfirmarCompi');
-
-    // Limpiar y reiniciar campos del formulario
-    inputNombre.value = "";
-    document.getElementById('selectEntornoEX').value = "No";
-    document.getElementById('selectBajaResiliencia').value = "No";
-    document.getElementById('selectAplicaVulnerabilidad').value = "No";
-
-    modal.classList.remove('hidden');
 
     selectTipo.innerHTML = "";
     TODOS_LOS_TIPOS.forEach(t => {
@@ -84,70 +40,84 @@ export function abrirModalCompi(accion, compis) {
         opt.textContent = rec;
         selectReclutamiento.appendChild(opt);
     });
-
-    if (accion === 'agregar') {
-        titulo.textContent = "Agregar Nuevo Compi";
-        camposAgregar.classList.remove('hidden');
-        camposQuitar.classList.add('hidden');
-        btn.textContent = "Agregar";
-        btn.className = "px-4 py-2 bg-green-600 hover:bg-green-500 text-white font-bold rounded transition";
-    } else {
-        titulo.textContent = "Eliminar Compi";
-        camposAgregar.classList.add('hidden');
-        camposQuitar.classList.remove('hidden');
-        btn.textContent = "Eliminar";
-        btn.className = "px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-bold rounded transition";
-
-        selectEliminar.innerHTML = "";
-        compis.forEach(c => {
-            const opt = document.createElement('option');
-            opt.value = c.id;
-            opt.textContent = `[${c.tipo}] ${c.nombre}`;
-            selectEliminar.appendChild(opt);
-        });
-    }
 }
 
-export function configurarEventosModales({ getUsuarios, getCompis, onCrearUsuario, onEliminarUsuario, onCrearCompi, onEliminarCompi }) {
-    document.getElementById('btnConfirmarJugador').addEventListener('click', async () => {
-        if (accionActualJugador === 'agregar') {
-            const nombre = document.getElementById('inputNombreJugador').value.trim();
-            const usuarios = getUsuarios();
-            const yaExiste = usuarios.some(u => limpiarTexto(obtenerNombreVisible(u)) === limpiarTexto(nombre));
+export function abrirModalCompi(compiAEditar = null) {
+    const modal = document.getElementById('modalCompi');
+    const titulo = document.getElementById('modalCompiTitulo');
+    const selectTipo = document.getElementById('selectTipoCompi');
+    const inputNombre = document.getElementById('inputNombreCompi');
+    const selectReclutamiento = document.getElementById('selectReclutamientoCompi');
+    const selectEntornoEX = document.getElementById('selectEntornoEX');
+    const selectBajaResiliencia = document.getElementById('selectBajaResiliencia');
+    const selectAplicaVulnerabilidad = document.getElementById('selectAplicaVulnerabilidad');
+    const btn = document.getElementById('btnConfirmarCompi');
 
-            if (nombre && !yaExiste) {
-                await onCrearUsuario(nombre, usuarios);
-            }
-        } else {
-            const usuarioId = document.getElementById('selectEliminarJugador').value;
-            if (usuarioId) {
-                await onEliminarUsuario(usuarioId);
-            }
+    poblarSelectsCompi();
+
+    if (compiAEditar) {
+        compiEditandoId = compiAEditar.id;
+        titulo.textContent = "Editar Compi";
+        selectTipo.value = compiAEditar.tipo || TODOS_LOS_TIPOS[0];
+        inputNombre.value = compiAEditar.nombre || "";
+        selectReclutamiento.value = compiAEditar.reclutamiento || "-";
+        selectEntornoEX.value = compiAEditar.entornoEX || "No";
+        selectBajaResiliencia.value = compiAEditar.bajaResiliencia || "No";
+        selectAplicaVulnerabilidad.value = compiAEditar.aplicaVulnerabilidad || "No";
+        btn.textContent = "Guardar Cambios";
+        btn.className = "px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded transition";
+    } else {
+        compiEditandoId = null;
+        titulo.textContent = "Agregar Nuevo Compi";
+        inputNombre.value = "";
+        selectEntornoEX.value = "No";
+        selectBajaResiliencia.value = "No";
+        selectAplicaVulnerabilidad.value = "No";
+        btn.textContent = "Agregar";
+        btn.className = "px-4 py-2 bg-green-600 hover:bg-green-500 text-white font-bold rounded transition";
+    }
+
+    modal.classList.remove('hidden');
+    inputNombre.focus();
+}
+
+export function configurarEventosModales({ getUsuarios, getCompis, onCrearUsuario, onCrearCompi, onActualizarCompi }) {
+    document.getElementById('btnConfirmarJugador').addEventListener('click', async () => {
+        const nombre = document.getElementById('inputNombreJugador').value.trim();
+        const usuarios = getUsuarios();
+        const yaExiste = usuarios.some(u => limpiarTexto(obtenerNombreVisible(u)) === limpiarTexto(nombre));
+
+        if (!nombre) return;
+        if (yaExiste) {
+            alert('Ya existe un jugador con ese nombre.');
+            return;
         }
+
+        await onCrearUsuario(nombre, usuarios);
         cerrarModales();
     });
 
     document.getElementById('btnConfirmarCompi').addEventListener('click', async () => {
-        if (accionActualCompi === 'agregar') {
-            const tipo = document.getElementById('selectTipoCompi').value;
-            const nombre = document.getElementById('inputNombreCompi').value.trim();
+        const tipo = document.getElementById('selectTipoCompi').value;
+        const nombre = document.getElementById('inputNombreCompi').value.trim();
 
-            if (tipo && nombre) {
-                const extras = {
-                    reclutamiento: document.getElementById('selectReclutamientoCompi').value || "-",
-                    entornoEX: document.getElementById('selectEntornoEX').value,
-                    bajaResiliencia: document.getElementById('selectBajaResiliencia').value,
-                    aplicaVulnerabilidad: document.getElementById('selectAplicaVulnerabilidad').value
-                };
+        if (!tipo || !nombre) return;
 
-                await onCrearCompi(tipo, nombre, extras, getCompis());
-            }
+        const datos = {
+            tipo,
+            nombre,
+            reclutamiento: document.getElementById('selectReclutamientoCompi').value || "-",
+            entornoEX: document.getElementById('selectEntornoEX').value,
+            bajaResiliencia: document.getElementById('selectBajaResiliencia').value,
+            aplicaVulnerabilidad: document.getElementById('selectAplicaVulnerabilidad').value
+        };
+
+        if (compiEditandoId) {
+            await onActualizarCompi(compiEditandoId, datos);
         } else {
-            const compiId = document.getElementById('selectEliminarCompi').value;
-            if (compiId) {
-                await onEliminarCompi(compiId);
-            }
+            await onCrearCompi(tipo, nombre, datos, getCompis());
         }
+
         cerrarModales();
     });
 }

@@ -1,15 +1,31 @@
 let tooltipEl = null;
 let celdaActiva = null;
+let timerOcultar = null;
 
 function crearElementoTooltip() {
     if (tooltipEl) return tooltipEl;
 
     tooltipEl = document.createElement('div');
     tooltipEl.id = 'compiTooltip';
-    tooltipEl.className = 'fixed z-50 hidden w-64 p-3 rounded-lg bg-gray-950 border border-gray-600 shadow-2xl text-xs text-gray-200 pointer-events-none transition-opacity duration-150';
-    document.body.appendChild(tooltipEl);
+    tooltipEl.className = 'fixed z-50 hidden w-64 p-3 rounded-lg bg-gray-950 border border-gray-600 shadow-2xl text-xs text-gray-200 transition-opacity duration-150';
 
+    tooltipEl.addEventListener('mouseenter', () => {
+        clearTimeout(timerOcultar);
+    });
+
+    tooltipEl.addEventListener('mouseleave', () => {
+        programarOcultarTooltip();
+    });
+
+    document.body.appendChild(tooltipEl);
     return tooltipEl;
+}
+
+function programarOcultarTooltip() {
+    clearTimeout(timerOcultar);
+    timerOcultar = setTimeout(() => {
+        ocultarTooltipCompi();
+    }, 160);
 }
 
 function formatearBadgeBooleano(valor) {
@@ -19,11 +35,22 @@ function formatearBadgeBooleano(valor) {
         : '<span class="px-1.5 py-0.5 rounded bg-gray-800 text-gray-400">No</span>';
 }
 
-function renderizarContenido(compi) {
+function renderizarContenido(compi, esAdmin) {
     const reclutamiento = compi.reclutamiento || '-';
     const entornoEX = formatearBadgeBooleano(compi.entornoEX);
     const bajaResiliencia = formatearBadgeBooleano(compi.bajaResiliencia);
     const aplicaVulnerabilidad = formatearBadgeBooleano(compi.aplicaVulnerabilidad);
+
+    const bloqueAdmin = esAdmin ? `
+        <div class="flex items-center gap-2 pt-2.5 mt-2.5 border-t border-gray-800">
+            <button type="button" data-accion="editar-compi" class="flex-1 py-1.5 px-2 rounded bg-blue-600 hover:bg-blue-500 text-white font-semibold transition-colors">
+                ✎ Editar
+            </button>
+            <button type="button" data-accion="eliminar-compi" class="flex-1 py-1.5 px-2 rounded bg-red-700 hover:bg-red-600 text-white font-semibold transition-colors">
+                🗑 Eliminar
+            </button>
+        </div>
+    ` : '';
 
     return `
         <div class="font-bold text-white border-b border-gray-700 pb-1.5 mb-2 truncate">
@@ -47,25 +74,23 @@ function renderizarContenido(compi) {
                 ${aplicaVulnerabilidad}
             </div>
         </div>
+        ${bloqueAdmin}
     `;
 }
 
 function posicionarTooltip(celda) {
     const rect = celda.getBoundingClientRect();
     const tooltipRect = tooltipEl.getBoundingClientRect();
-    const margen = 8;
+    const margen = 6;
 
-    // Por defecto se muestra a la derecha de la celda del nombre
     let left = rect.right + margen;
     let top = rect.top + (rect.height / 2) - (tooltipRect.height / 2);
 
-    // Si en pantallas chicas (móvil) no entra a la derecha, se muestra debajo alineado a la izquierda
     if (left + tooltipRect.width > window.innerWidth - margen) {
         left = Math.max(margen, rect.left);
         top = rect.bottom + margen;
     }
 
-    // Evitar que se salga por arriba o por abajo de la pantalla
     if (top + tooltipRect.height > window.innerHeight - margen) {
         top = window.innerHeight - tooltipRect.height - margen;
     }
@@ -77,46 +102,65 @@ function posicionarTooltip(celda) {
     tooltipEl.style.top = `${top}px`;
 }
 
-export function mostrarTooltipCompi(celda, compi) {
+export function mostrarTooltipCompi(celda, compi, { esAdmin = false, onEditarCompi, onEliminarCompi } = {}) {
+    clearTimeout(timerOcultar);
     const el = crearElementoTooltip();
-    el.innerHTML = renderizarContenido(compi);
+    el.innerHTML = renderizarContenido(compi, esAdmin);
     el.classList.remove('hidden');
     celdaActiva = celda;
     posicionarTooltip(celda);
+
+    if (esAdmin) {
+        const btnEditar = el.querySelector('[data-accion="editar-compi"]');
+        const btnEliminar = el.querySelector('[data-accion="eliminar-compi"]');
+
+        if (btnEditar && onEditarCompi) {
+            btnEditar.addEventListener('click', (e) => {
+                e.stopPropagation();
+                ocultarTooltipCompi();
+                onEditarCompi(compi);
+            });
+        }
+
+        if (btnEliminar && onEliminarCompi) {
+            btnEliminar.addEventListener('click', (e) => {
+                e.stopPropagation();
+                ocultarTooltipCompi();
+                onEliminarCompi(compi);
+            });
+        }
+    }
 }
 
 export function ocultarTooltipCompi() {
+    clearTimeout(timerOcultar);
     if (!tooltipEl) return;
     tooltipEl.classList.add('hidden');
     celdaActiva = null;
 }
 
 export function inicializarListenersTooltip() {
-    crearElementoTooltip();
+    const el = crearElementoTooltip();
 
-    // Cerrar al tocar fuera en móvil
     document.addEventListener('click', (e) => {
-        if (celdaActiva && !celdaActiva.contains(e.target)) {
+        if (celdaActiva && !celdaActiva.contains(e.target) && !el.contains(e.target)) {
             ocultarTooltipCompi();
         }
     });
 
-    // Cerrar al hacer scroll en la página o en la tabla para que no quede desfasado
     window.addEventListener('scroll', ocultarTooltipCompi, true);
 }
 
-export function vincularTooltipACelda(celda, compi) {
-    // Escritorio: hover
-    celda.addEventListener('mouseenter', () => mostrarTooltipCompi(celda, compi));
-    celda.addEventListener('mouseleave', () => ocultarTooltipCompi());
+export function vincularTooltipACelda(celda, compi, opcionesAdmin = {}) {
+    celda.addEventListener('mouseenter', () => mostrarTooltipCompi(celda, compi, opcionesAdmin));
+    celda.addEventListener('mouseleave', () => programarOcultarTooltip());
 
-    // Móvil / táctil: alternar al tocar
     celda.addEventListener('click', (e) => {
         e.stopPropagation();
         if (celdaActiva === celda && !tooltipEl.classList.contains('hidden')) {
             ocultarTooltipCompi();
         } else {
-            mostrarTooltipCompi(celda, compi);
+            mostrarTooltipCompi(celda, compi, opcionesAdmin);
         }
     });
 }

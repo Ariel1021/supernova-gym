@@ -8,26 +8,24 @@ import {
     crearUsuario,
     eliminarUsuario,
     crearCompi,
+    actualizarCompi,
     eliminarCompi
 } from './services/firestoreService.js';
-import { renderizarTabla } from './ui/tableRenderer.js?v=8';
+import { renderizarTabla } from './ui/tableRenderer.js';
 import { inicializarListenersTooltip } from './ui/compiTooltip.js';
 import {
-    abrirModalJugador,
+    abrirModalAgregarJugador,
     abrirModalCompi,
     cerrarModales,
     configurarEventosModales
 } from './ui/modals.js';
 import { renderizarMiniMenu } from './ui/navbar.js';
 
-// ==========================================
-// ESTADO DE LA APLICACIÓN
-// ==========================================
 const state = {
     sesion: null,
     usuarios: [],
     compis: [],
-    filtrosActivos: [], // Array de { categoria, valor, etiqueta }
+    filtrosActivos: [],
     isEditMode: false,
     datosIniciados: false
 };
@@ -41,9 +39,6 @@ const ETIQUETAS_CATEGORIA = {
     aplicaVulnerabilidad: 'Vulnerabilidad'
 };
 
-// ==========================================
-// ELEMENTOS DEL DOM
-// ==========================================
 const dom = {
     infoUsuarioActivo: document.getElementById('infoUsuarioActivo'),
     estadoConexion: document.getElementById('estadoConexion'),
@@ -56,15 +51,10 @@ const dom = {
     contenedorChipsFiltros: document.getElementById('contenedorChipsFiltros'),
     btnEdit: document.getElementById('btnEdit'),
     btnAbrirAgregarJugador: document.getElementById('btnAbrirAgregarJugador'),
-    btnAbrirQuitarJugador: document.getElementById('btnAbrirQuitarJugador'),
     btnAbrirAgregarCompi: document.getElementById('btnAbrirAgregarCompi'),
-    btnAbrirQuitarCompi: document.getElementById('btnAbrirQuitarCompi'),
     btnsCerrarModal: document.querySelectorAll('.btn-cerrar-modal')
 };
 
-// ==========================================
-// GESTIÓN DE FILTROS DINÁMICOS
-// ==========================================
 function actualizarOpcionesValorFiltro() {
     const categoria = dom.selectCategoriaFiltro.value;
     dom.selectValorFiltro.innerHTML = '';
@@ -90,7 +80,6 @@ function actualizarOpcionesValorFiltro() {
 
         opciones = unicos.map(r => ({ valor: r, texto: r }));
     } else {
-        // entornoEX, bajaResiliencia, aplicaVulnerabilidad
         opciones = [
             { valor: 'Si', texto: 'Sí' },
             { valor: 'No', texto: 'No' }
@@ -148,26 +137,21 @@ function agregarFiltroActivo() {
     refrescarTabla();
 }
 
-// ==========================================
-// PERMISOS Y VISTA DE SESIÓN
-// ==========================================
 function aplicarPermisosDeRol(sesion) {
     const etiquetasRol = {
         admin: 'Admin',
         jugador: 'Jugador',
         invitado: 'Solo lectura'
     };
-    const nombreMostrar = sesion.perfil?.nombreJuego || 'Invitado';
+    const nombreMostrar = sesion.perfil?.nombreWeb || sesion.perfil?.nombreJuego || 'Invitado';
     dom.infoUsuarioActivo.textContent = `${nombreMostrar} (${etiquetasRol[sesion.rol] || sesion.rol})`;
 
-    // Gestión de jugadores y compis: exclusiva de admin
     if (sesion.rol === 'admin') {
         dom.panelGestionAdmin.classList.remove('hidden');
     } else {
         dom.panelGestionAdmin.classList.add('hidden');
     }
 
-    // Modo edición: oculto para invitado
     if (sesion.rol === 'invitado') {
         state.isEditMode = false;
         dom.btnEdit.classList.add('hidden');
@@ -195,6 +179,20 @@ function refrescarTabla() {
         sesionActual: state.sesion,
         onCambioNivel: (compiId, usuarioId, nuevoNivel) => {
             actualizarNivelCompi(compiId, usuarioId, nuevoNivel);
+        },
+        onEditarCompi: (compi) => {
+            if (state.sesion?.rol !== 'admin') return;
+            abrirModalCompi(compi);
+        },
+        onEliminarCompi: async (compi) => {
+            if (state.sesion?.rol !== 'admin') return;
+            if (confirm(`¿Seguro que querés eliminar el compi "${compi.nombre}"?`)) {
+                await eliminarCompi(compi.id);
+            }
+        },
+        onEliminarJugador: async (usuarioId) => {
+            if (state.sesion?.rol !== 'admin') return;
+            await eliminarUsuario(usuarioId);
         }
     });
 }
@@ -212,9 +210,6 @@ function toggleEditMode() {
     refrescarTabla();
 }
 
-// ==========================================
-// REGISTRO DE EVENTOS E INICIALIZACIÓN
-// ==========================================
 function registrarEventos() {
     dom.btnCerrarSesion.addEventListener('click', async () => {
         await cerrarSesion();
@@ -231,10 +226,8 @@ function registrarEventos() {
 
     dom.btnEdit.addEventListener('click', toggleEditMode);
 
-    dom.btnAbrirAgregarJugador.addEventListener('click', () => abrirModalJugador('agregar', state.usuarios));
-    dom.btnAbrirQuitarJugador.addEventListener('click', () => abrirModalJugador('quitar', state.usuarios));
-    dom.btnAbrirAgregarCompi.addEventListener('click', () => abrirModalCompi('agregar', state.compis));
-    dom.btnAbrirQuitarCompi.addEventListener('click', () => abrirModalCompi('quitar', state.compis));
+    dom.btnAbrirAgregarJugador.addEventListener('click', () => abrirModalAgregarJugador());
+    dom.btnAbrirAgregarCompi.addEventListener('click', () => abrirModalCompi());
 
     dom.btnsCerrarModal.forEach(btn => btn.addEventListener('click', cerrarModales));
 
@@ -242,9 +235,8 @@ function registrarEventos() {
         getUsuarios: () => state.usuarios,
         getCompis: () => state.compis,
         onCrearUsuario: crearUsuario,
-        onEliminarUsuario: eliminarUsuario,
         onCrearCompi: crearCompi,
-        onEliminarCompi: eliminarCompi
+        onActualizarCompi: actualizarCompi
     });
 }
 

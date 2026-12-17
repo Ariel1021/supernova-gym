@@ -84,8 +84,14 @@ export async function crearUsuario(nombre, usuariosActuales) {
     const maxOrden = usuariosActuales.length > 0
         ? Math.max(...usuariosActuales.map(u => u.orden || 0))
         : 0;
+    const maxNumeroId = usuariosActuales.reduce((max, u) => {
+        const match = /^j(\d+)$/i.exec(u.id);
+        return match ? Math.max(max, Number(match[1])) : max;
+    }, 0);
+
     const nuevoOrden = maxOrden + 1;
-    const nuevoId = `j${String(nuevoOrden).padStart(2, '0')}`;
+    const siguienteNum = Math.max(nuevoOrden, maxNumeroId + 1);
+    const nuevoId = `j${String(siguienteNum).padStart(2, '0')}`;
 
     const nuevoUsuario = {
         nombreJuego: nombre,
@@ -136,6 +142,27 @@ export async function crearCompi(tipo, nombre, extras, compisActuales) {
     } else {
         compisLocales.push({ id: Date.now().toString(), ...nuevoCompi });
         if (callbackCompisLocal) callbackCompisLocal(ordenarCompis(compisLocales));
+    }
+}
+
+export async function actualizarCompi(compiId, datosActualizados) {
+    const payload = {
+        tipo: datosActualizados.tipo,
+        nombre: datosActualizados.nombre,
+        reclutamiento: datosActualizados.reclutamiento || "-",
+        entornoEX: datosActualizados.entornoEX || "No",
+        bajaResiliencia: datosActualizados.bajaResiliencia || "No",
+        aplicaVulnerabilidad: datosActualizados.aplicaVulnerabilidad || "No"
+    };
+
+    if (db) {
+        await db.collection("compis").doc(compiId).update(payload);
+    } else {
+        const idx = compisLocales.findIndex(c => c.id === compiId);
+        if (idx !== -1) {
+            compisLocales[idx] = { ...compisLocales[idx], ...payload };
+            if (callbackCompisLocal) callbackCompisLocal(ordenarCompis(compisLocales));
+        }
     }
 }
 
