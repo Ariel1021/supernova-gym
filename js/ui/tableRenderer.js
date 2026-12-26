@@ -3,11 +3,13 @@ import {
     limpiarTexto,
     sinTildes,
     obtenerNombreVisible,
-    obtenerClaseColorNivel
+    obtenerClaseColorNivel,
+    formatearFecha
 } from '../utils/formatters.js';
 
 import {
-    vincularTooltipACelda
+    vincularTooltipACelda,
+    vincularTooltipAJugador
 } from './compiTooltip.js';
 
 function puedeEditarColumna(sesionActual, usuarioId) {
@@ -79,7 +81,6 @@ function construirColgroup(usuariosVisibles, esVistaReducida) {
 
     return colgroup;
 }
-
 function renderizarEncabezado(thead, usuariosVisibles, esVistaReducida, { esAdmin, onEliminarJugador }) {
     thead.innerHTML = '';
     const tr = document.createElement('tr');
@@ -107,9 +108,12 @@ function renderizarEncabezado(thead, usuariosVisibles, esVistaReducida, { esAdmi
         th.className = `relative group border-r border-b border-gray-600 sticky top-0 bg-gray-900 z-20 align-middle ${claseAnchoExtra}`;
 
         const nombreVisible = obtenerNombreVisible(usuario);
+        const fechaFormateada = formatearFecha(usuario.ultimaModificacion);
+
         const divNombre = document.createElement('div');
-        divNombre.className = estiloClaseNombre;
+        divNombre.className = `${estiloClaseNombre} cursor-pointer select-none`;
         divNombre.textContent = nombreVisible;
+        vincularTooltipAJugador(divNombre, fechaFormateada);
         th.appendChild(divNombre);
 
         if (esAdmin && onEliminarJugador) {
@@ -132,7 +136,6 @@ function renderizarEncabezado(thead, usuariosVisibles, esVistaReducida, { esAdmi
 
     thead.appendChild(tr);
 }
-
 function crearCeldaTipo(compi, rowSpan) {
     const tipoLimpio = sinTildes(compi.tipo);
     const rutaImagen = `assets/tipos/${tipoLimpio.toUpperCase()}.png`;

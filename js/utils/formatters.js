@@ -54,3 +54,25 @@ export function obtenerNombreVisible(usuario) {
 export function obtenerClaseColorNivel(nivel) {
     return COLORES_NIVEL[nivel] || "text-gray-500";
 }
+
+export function formatearFecha(valor) {
+    if (!valor) return 'Sin registros';
+
+    let fecha = null;
+    if (typeof valor.toDate === 'function') {
+        fecha = valor.toDate();
+    } else if (valor instanceof Date) {
+        fecha = valor;
+    } else if (typeof valor === 'string' || typeof valor === 'number') {
+        const parsed = new Date(valor);
+        if (!Number.isNaN(parsed.getTime())) fecha = parsed;
+    }
+
+    if (!fecha) return 'Sin registros';
+
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const anio = fecha.getFullYear();
+
+    return `${dia}-${mes}-${anio}`;
+}

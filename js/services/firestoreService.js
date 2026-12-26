@@ -64,15 +64,30 @@ export function suscribirCompis(onUpdate) {
 // ==========================================
 export async function actualizarNivelCompi(compiId, usuarioId, nuevoNivel) {
     if (db) {
-        await db.collection("compis").doc(compiId).update({
+        const batch = db.batch();
+        const compiRef = db.collection("compis").doc(compiId);
+        const usuarioRef = db.collection("usuarios").doc(usuarioId);
+
+        batch.update(compiRef, {
             [`niveles.${usuarioId}`]: nuevoNivel
         });
+        batch.update(usuarioRef, {
+            ultimaModificacion: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        await batch.commit();
     } else {
         const compi = compisLocales.find(c => c.id === compiId);
         if (compi) {
             if (!compi.niveles) compi.niveles = {};
             compi.niveles[usuarioId] = nuevoNivel;
             if (callbackCompisLocal) callbackCompisLocal(ordenarCompis(compisLocales));
+        }
+
+        const usuario = usuariosLocales.find(u => u.id === usuarioId);
+        if (usuario) {
+            usuario.ultimaModificacion = new Date().toISOString();
+            if (callbackUsuariosLocal) callbackUsuariosLocal(ordenarUsuarios(usuariosLocales));
         }
     }
 }

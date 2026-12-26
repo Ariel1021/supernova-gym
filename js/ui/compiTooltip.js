@@ -1,6 +1,71 @@
 let tooltipEl = null;
 let celdaActiva = null;
 let timerOcultar = null;
+let tooltipJugadorEl = null;
+let cabeceraJugadorActiva = null;
+
+function crearElementoTooltipJugador() {
+    if (tooltipJugadorEl) return tooltipJugadorEl;
+
+    tooltipJugadorEl = document.createElement('div');
+    tooltipJugadorEl.id = 'jugadorTooltip';
+    tooltipJugadorEl.className = 'fixed z-50 hidden px-3 py-2 rounded-lg bg-gray-950 border border-gray-600 shadow-2xl text-xs text-gray-200 pointer-events-none transition-opacity duration-150';
+    document.body.appendChild(tooltipJugadorEl);
+
+    document.addEventListener('click', (e) => {
+        if (cabeceraJugadorActiva && !cabeceraJugadorActiva.contains(e.target)) {
+            ocultarTooltipJugador();
+        }
+    });
+    window.addEventListener('scroll', ocultarTooltipJugador, true);
+
+    return tooltipJugadorEl;
+}
+
+export function mostrarTooltipJugador(elemento, textoFecha) {
+    const el = crearElementoTooltipJugador();
+    el.innerHTML = `<span class="text-gray-400">Ult. Modificación:</span> <span class="font-semibold text-blue-300">${textoFecha}</span>`;
+    el.classList.remove('hidden');
+    cabeceraJugadorActiva = elemento;
+
+    const rect = elemento.getBoundingClientRect();
+    const tooltipRect = el.getBoundingClientRect();
+    const margen = 6;
+
+    let left = rect.left + (rect.width / 2) - (tooltipRect.width / 2);
+    let top = rect.bottom + margen;
+
+    if (left < margen) left = margen;
+    if (left + tooltipRect.width > window.innerWidth - margen) {
+        left = window.innerWidth - tooltipRect.width - margen;
+    }
+    if (top + tooltipRect.height > window.innerHeight - margen) {
+        top = rect.top - tooltipRect.height - margen;
+    }
+
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
+}
+
+export function ocultarTooltipJugador() {
+    if (!tooltipJugadorEl) return;
+    tooltipJugadorEl.classList.add('hidden');
+    cabeceraJugadorActiva = null;
+}
+
+export function vincularTooltipAJugador(elemento, textoFecha) {
+    elemento.addEventListener('mouseenter', () => mostrarTooltipJugador(elemento, textoFecha));
+    elemento.addEventListener('mouseleave', ocultarTooltipJugador);
+
+    elemento.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (cabeceraJugadorActiva === elemento && tooltipJugadorEl && !tooltipJugadorEl.classList.contains('hidden')) {
+            ocultarTooltipJugador();
+        } else {
+            mostrarTooltipJugador(elemento, textoFecha);
+        }
+    });
+}
 
 function crearElementoTooltip() {
     if (tooltipEl) return tooltipEl;
